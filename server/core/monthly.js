@@ -291,6 +291,7 @@ function career(game, ledger, target) {
 export function finishPending(game) {
   const pending = game.pendingSettlement;
   demand(pending, "No pending month");
+  if(game.plan && game.status!=="bankrupt") offerDecision(game,game.marketMonth);
   game.ageMonths++;
   game.elapsedMonths++;
   game.remainingAdvance = Math.max(0, game.remainingAdvance - 1);
@@ -449,7 +450,8 @@ function settleMonth(game) {
   ledger.billPaid = Math.min(due, Math.max(0, paid - carried));
   game.unpaidBill = bill.amount > 0 ? bill : null;
   game.pendingSettlement = { month: target, ledger };
-  settleBaseline(game, ledger.bonus, multiplier, ledger.emergencyCost);
+  const referenceBonus=game.plan?(game.ageMonths<720 && target%24===18?Math.round(game.baseline.monthlySalary*.5):0):ledger.bonus;
+  settleBaseline(game, referenceBonus, multiplier, ledger.emergencyCost);
   if (game.unpaidBill) {
     ledger.late=true;
     game.stats.unpaidMonths++;
@@ -460,7 +462,6 @@ function settleMonth(game) {
       finishPending(game);
     } else game.status = "paused";
   } else {
-    if(game.plan) offerDecision(game,target);
     finishPending(game);
   }
 }

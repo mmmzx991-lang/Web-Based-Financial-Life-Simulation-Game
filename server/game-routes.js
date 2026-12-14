@@ -73,7 +73,7 @@ export async function handleGameRequest(req, path, { store, requireUser, send })
     const input = await readJsonObject(req),
       user = requireUser();
     const options = {};
-    for (const field of ["mode", "difficulty", "ruleset","chaptersEnabled"])
+    for (const field of ["mode", "difficulty", "ruleset"])
       if (Object.hasOwn(input, field)) options[field] = input[field];
     const game = core.createGame(options),
       id = randomUUID(),

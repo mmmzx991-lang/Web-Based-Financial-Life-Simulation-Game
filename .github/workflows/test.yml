@@ -13,6 +13,8 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run test:load
+      - run: npm run test:balance
+      - run: npm run test:strategy
   browser:
     runs-on: ubuntu-latest
     steps:

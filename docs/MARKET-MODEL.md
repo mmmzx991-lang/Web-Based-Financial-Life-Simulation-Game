@@ -1,6 +1,6 @@
 # Current market model v4
 
-New games use marketVersion 4 and Standard scenario label standard-v4. Existing v3 and unversioned/v2 saves retain their original dynamics; current leaderboard accepts v4 only. Salary, fixed life budgets, asset counts, monthly pricing, fees and the 15% leveraged liquidation rule stay unchanged.
+New games use marketVersion 4 and Standard scenario label standard-v4. Existing v3 and unversioned/v2 saves retain their original dynamics; the default leaderboard accepts only market v4 games with financial plan v5. See CORE-NOTES for updated budgets, openings and score rules.
 
 ## Why v4
 

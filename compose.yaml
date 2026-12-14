@@ -1,0 +1,14 @@
+services:
+  game:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      - PUBLIC_ORIGIN
+      - MAIL_WEBHOOK
+      - MAIL_SECRET
+    volumes:
+      - game-data:/app/data
+volumes:
+  game-data:

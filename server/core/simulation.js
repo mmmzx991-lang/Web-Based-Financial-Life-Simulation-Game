@@ -1,4 +1,4 @@
-import { housingQuote, essential } from "../../public/economy.js";
+import { housingQuote } from "../../public/economy.js";
 import { awardChecks, noteTrade } from "./awards.js";
 import { chooseEvent } from "./decisions.js";
 import { setEmergencyCover } from "./protection.js";
@@ -86,11 +86,11 @@ export function createGame({
     endAgeMonths: end * 12,
     elapsedMonths: 0,
     status: "active",
-    cash: opening.cash ?? opening[`cash${start}`],
+    cash: opening.cash,
     savings: 0,
     retirementBalance: opening.pension ?? 0,
     monthlySalary:
-      opening.salary ?? (start >= 60 ? 0 : Math.round(opening.salary22 * 1.025 ** (start - 22))),
+      opening.salary,
     prices: Object.fromEntries(ASSETS.map((a) => [a.id, a.initialPrice])),
     previousPrices: Object.fromEntries(
       ASSETS.map((a) => [a.id, a.initialPrice]),
@@ -123,7 +123,7 @@ export function createGame({
     },
     milestone: false,
   };
-  for (const type of opening.homes ?? opening[`properties${start}`] ?? []) {
+  for (const type of opening.homes) {
     game.properties.push({
       id: nextId(game, "property"),
       type,
@@ -135,10 +135,10 @@ export function createGame({
       leaseStartsMonth: 0,
     });
   }
-  if (opening.mortgage || (start === 60 && opening.mortgage60)) {
+  if (opening.mortgage) {
     const loan = {
       id: nextId(game, "loan"),
-      principal: opening.mortgage ?? opening.mortgage60,
+      principal: opening.mortgage,
       annualRate: 0.045,
       remainingMonths: legacyFixture ? 240 : 180,
       kind: "mortgage",
@@ -149,7 +149,8 @@ export function createGame({
   }
   if(game.plan)game.plan.stats.borrowed=game.loans.length>0;
   game.baseline = {
-    cash: game.cash + game.retirementBalance,
+    cash: game.cash,
+    ...(game.plan?{pension:game.retirementBalance}:{}),
     monthlySalary: game.monthlySalary,
     properties: structuredClone(game.properties),
     loans: structuredClone(game.loans),
@@ -353,7 +354,7 @@ function applyAction(state, action = {}) {
           "Pay or extend unpaid bill before resuming",
         );
         payBill(game);
-        if (!game.remainingAdvance || game.status === "completed") return game;
+        if (game.pendingEvent || !game.remainingAdvance || game.status === "completed") return game;
       }
       demand(
         !game.unpaidBill || game.unpaidBill.extended,
@@ -508,16 +509,11 @@ function applyAction(state, action = {}) {
       );
       demand(game.plan || action.propertyType!=="studio","Unknown property type");
       const type=PROPERTY_TYPES[action.propertyType];
-      const config = {...type,value:housingQuote(game,type).value},
-        principal = action.financing
-          ? Math.round(config.value * (1 - config.downPayment))
-          : 0;
-      if(game.plan && principal){
-        const mortgage= housingQuote(game,type).payment;
-        const available = game.cash-(config.value-principal);
-        demand(available>=3*(essential(game)+mortgage),"Keep three months of costs and mortgage payments after purchase");
-      }
-      cashCost(game, config.value - principal);
+      const quote=housingQuote(game,type,action.financing);
+      const {principal}=quote;
+      const config={...type,value:quote.value};
+      if(quote.buffer) demand(game.cash>=quote.cashRequired,"Keep three months of costs and mortgage payments after purchase");
+      cashCost(game,quote.deposit);
       const property = {
         id: nextId(game, "property"),
         type: action.propertyType,

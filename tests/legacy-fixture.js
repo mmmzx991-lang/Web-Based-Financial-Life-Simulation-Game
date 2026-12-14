@@ -41,5 +41,12 @@ export const DIFFICULTIES = {
   },
 };
 export function createGame(options={}) {
-  return start(options, DIFFICULTIES[options.difficulty ?? "normal"]);
+  const source=DIFFICULTIES[options.difficulty ?? "normal"];
+  const age=options.mode==="retirement"?60:options.mode==="wealth-building"?45:22;
+  return start(options,{
+    homes:source[`properties${age}`]??[],
+    salary:age>=60?0:Math.round(source.salary22*1.025**(age-22)),
+    cash:source[`cash${age}`],
+    mortgage:age===60?source.mortgage60:0
+  });
 }

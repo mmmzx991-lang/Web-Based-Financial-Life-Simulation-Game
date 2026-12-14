@@ -92,7 +92,7 @@ export function loanDue(loan) {
 export function baselineValue(game) {
   const b = game.baseline;
   return (
-    b.cash +
+    b.cash + (b.pension||0) +
     b.properties.reduce((s, p) => s + p.value, 0) -
     b.loans.reduce((s, l) => s + l.principal, 0)
   );
@@ -104,6 +104,7 @@ export function settleBaseline(
   emergencyCost = 0,
 ) {
   const b = game.baseline;
+  if(b.pension)b.pension+=Math.round(b.pension*SETTINGS.retirementRate/12);
   const salary = game.ageMonths < 720 ? b.monthlySalary : 0;
   const interest = Math.round(
     (Math.max(b.cash, 0) * SETTINGS.savingsRate) / 12,
@@ -132,6 +133,11 @@ export function settleBaseline(
     loans -
     emergencyCost -
     essential(game,Math.floor(game.ageMonths / 12),false);
+  if(b.pension && b.cash<0){
+    const transfer=Math.min(-b.cash,b.pension);
+    b.pension-=transfer;
+    b.cash+=transfer;
+  }
   b.monthlySalary = Math.round(b.monthlySalary * salaryMultiplier);
   if ((game.ageMonths + 1) % 12 === 0 && game.ageMonths + 1 < 720)
     b.monthlySalary = Math.round(b.monthlySalary * 1.025);
@@ -182,24 +188,8 @@ export function report(game) {
     peak = Math.max(peak, h.netWorth);
     if (peak > 0) drawdown = Math.max(drawdown, (peak - h.netWorth) / peak);
   }
-  const wealth = cap(
-    50 +
-      25 *
-        Math.log(
-          (Math.max(realNetWorth, 0) + 1000000) /
-            (Math.max(realBenchmark, 0) + 1000000),
-        ),
-  );
-  const risk = cap(100 - drawdown * 100 - 10 * game.stats.forcedLiquidations),
-    cashFlow = cap(100 - 2 * game.stats.unpaidMonths),
-    debt = cap(100 - 15 * game.stats.latePayments - 30 * game.stats.defaults);
-  const score = {
-    wealth,
-    risk,
-    cashFlow,
-    debt,
-    total: wealth * 0.6 + risk * 0.15 + cashFlow * 0.15 + debt * 0.1,
-  };
+  const score=game.plan ? finalScore(game,v,realNetWorth,realBenchmark,drawdown)
+    : legacyScore(game,realNetWorth,realBenchmark,drawdown);
   return {
     age: Math.floor(game.ageMonths / 12),
     month: (game.ageMonths % 12) + 1,
@@ -221,7 +211,29 @@ export function report(game) {
     drawdown,
     ...game.stats,
     milestone: game.milestone,
-    score:game.plan?finalScore(game,v,realNetWorth,realBenchmark,drawdown):score,
+    score,
     history: game.history,
+  };
+}
+
+// Historical results must stay comparable within the previous edition only.
+function legacyScore(game,realNetWorth,realBenchmark,drawdown){
+  const wealth = cap(
+    50 +
+      25 *
+        Math.log(
+          (Math.max(realNetWorth, 0) + 1000000) /
+            (Math.max(realBenchmark, 0) + 1000000),
+        ),
+  );
+  const risk = cap(100 - drawdown * 100 - 10 * game.stats.forcedLiquidations),
+    cashFlow = cap(100 - 2 * game.stats.unpaidMonths),
+    debt = cap(100 - 15 * game.stats.latePayments - 30 * game.stats.defaults);
+  return {
+    wealth,
+    risk,
+    cashFlow,
+    debt,
+    total: wealth * 0.6 + risk * 0.15 + cashFlow * 0.15 + debt * 0.1,
   };
 }

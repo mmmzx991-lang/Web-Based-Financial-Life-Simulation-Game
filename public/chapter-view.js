@@ -26,8 +26,16 @@ function breakdown(c, r) {
   if(r.parts){
     const weakest=[...r.parts].sort((a,b)=>a.value/a.max-b.value/b.max)[0];
     const next=r.month===36?label("Spot stocks unlocked","已开放股票现货"):label("Full market, property and business unlocked","已开放综合交易、购房和开店");
+    const steps={
+      paid:label("Check bills before advancing three months.","推进三个月前检查账单。"),
+      reserve:label("Keep three months of basic costs liquid.","保留三个月可随时动用的生活费。"),
+      growth:label("Compare returns after fees with your savings plan.","比较扣费收益与储蓄基准。"),
+      exposure:label("Aim for two stocks worth RM100 each or more and a combined market allocation of 10–80% of liquid net assets.","至少两只股票每只市值达到 RM100，证券仓位占流动净资产的10%至80%。"),
+      risk:label("Keep at least one month of cash and avoid late payments.","留出一个月现金，避免逾期。"),
+      protection:label("Try cover or a deposit of at least half a month of living costs.","可选保险或存入至少半个月生活费的定存。")
+    };
     return `<div class="grade-list">${r.parts.map(p=>`<p>${label(...stageNames[p.key])} <b>${p.value}/${p.max}</b></p><progress max="${p.max}" value="${p.value}"></progress>`).join("")}</div>
-      <p>${weakest.value<weakest.max?label("Review first: ","优先改善：")+label(...stageNames[weakest.key]):label("Full marks","满分")}</p><strong>${next}</strong>`;
+      <p>${weakest.value<weakest.max?label("Review first: ","优先改善：")+label(...stageNames[weakest.key])+" · "+steps[weakest.key]:label("Full marks","满分")}</p><strong>${next}</strong>`;
   }
   return `<p>${label("On-time bills", "按时付账")} ${r.paid}/40 · ${label("Cash reserve", "应急储备")} ${r.reserve}/35 · ${goalLabel(c)} ${r.goal}/25</p>`;
 }
@@ -66,6 +74,13 @@ export function resultCard(g) {
 export function medals(games, onlyEarned = false) {
   const results = games.flatMap((g) => g.results || []);
   const ids = new Set(games.flatMap((g) => g.achievements || []));
+  if(results.some(r=>r.parts)||games.some(g=>g.awardLog)){
+    const logged=new Set(games.flatMap(g=>g.awardLog||[]).map(a=>a.id));
+    return badges.filter(b=>logged.has(b.id)||ids.has(b.id)||results.some(r=>r.id===b.id)).map(b=>{
+      const result=results.find(r=>r.id===b.id);
+      return `<details class="report-award"><summary>${medalArt(b)} ${text(b.name)}${result?" · "+result.total+"/100":""}</summary>${result?breakdown({},result):text(b.how)}</details>`;
+    }).join("");
+  }
   const rows = [
     ...milestones,
     ...profitMedals,

@@ -29,7 +29,9 @@ export function housingQuote(g, type, financed=true){
   const payment=Math.round(principal*r/(1-(1+r)**-type.term));
   const rent=Math.round(type.rent*g.priceIndex**0.6*(0.75+0.25*(g.macro?.rentDemand??1)));
   const maintenance=Math.round(type.maintenance*g.priceIndex**0.5);
-  return {value,deposit:value-principal,principal,payment,rent,maintenance,net:rent-maintenance-payment};
+  const deposit=value-principal;
+  const buffer=g.plan&&financed?3*(essential(g)+payment):0;
+  return {value,deposit,principal,payment,rent,maintenance,net:rent-maintenance-payment,buffer,cashRequired:deposit+buffer};
 }
 export const financialWeights={wealth:30,risk:20,cashFlow:20,debt:15,planning:15};
 export const stageWeights=[

@@ -40,3 +40,6 @@ details[open]>form,.stack-form[data-account] {margin:14px 0;max-width:440px}
 @keyframes spin-in {from{transform:perspective(400px) rotateY(-350deg) scale(.3);opacity:0}to{transform:perspective(400px) rotateY(0);opacity:1}}
 @keyframes emerge {from{transform:translateY(-20px);opacity:0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.report-award .coin{width:40px;vertical-align:middle;margin-right:.6rem}
+.report-award summary{cursor:pointer;font-weight:650}
+.report-award{margin-bottom:.6rem}

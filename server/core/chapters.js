@@ -51,6 +51,12 @@ export function finishChapter(game) {
   const months = game.history.slice(-count);
   const opening = game.history[game.history.length - count - 1];
   const end = months.at(-1);
+  if(game.plan){
+    journey.results.push(stageResult(game,c,startAge,months,opening));
+    checkpoint(game,c);
+    return;
+  }
+  // Preserve historical scoring exclusively for saves created before v5.
   const cost = livingCost(Math.floor((game.ageMonths - 1) / 12));
   const points = (max, fraction) =>
     Math.round(max * Math.min(1, Math.max(0, fraction)));
@@ -87,7 +93,7 @@ export function finishChapter(game) {
               (3 * cost),
           )
         : points(25, (end.realNetWorth - opening.realNetWorth) / (3 * cost));
-  journey.results.push(game.plan?stageResult(game,c,startAge,months,opening):{
+  journey.results.push({
     id: c.id,
     startAge,
     month: game.elapsedMonths,
@@ -96,6 +102,10 @@ export function finishChapter(game) {
     goal,
     total: paid + reserve + goal,
   });
+  checkpoint(game,c);
+}
+function checkpoint(game,c){
+  const journey=game.journey;
   journey.openingUnpaid = game.stats.unpaidMonths;
   journey.notice = c.id;
   journey.carry = game.status === "completed" ? 0 : game.remainingAdvance;

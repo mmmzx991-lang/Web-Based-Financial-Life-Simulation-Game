@@ -5,16 +5,18 @@ export function controls(g){
   if(!g.plan||["bankrupt","completed"].includes(g.status))return "";
   const retired=g.ageMonths>=720;
   const phase=g.elapsedMonths<36?0:g.elapsedMonths<96?1:2;
+  const lowCash=g.cash<essential(g)*3;
   const hints=[
     l("Keep three months of expenses available. Use Bank for deposits and Market for insurance.","保留三个月生活费。银行可定存，市场可购买保险。"),
     l("Compare two stocks. Invest within your budget and watch trading fees.","对比两只股票，控制仓位，注意交易手续费。"),
     l("Plan for monthly bills before adding a property or opening a shop.","买房或开店前，先检查每月还款和生活费。")];
   return `<section class="panel plan-coach"><p class="eyebrow">${l("Monthly plan","每月计划")} · ${money(essential(g))}</p>
     <h2>${hints[phase]}</h2>
+    ${lowCash?`<p class="negative">${l("Cash covers less than three months. Withdraw available funds before the next bill. Retirement funds unlock at 60.","可用现金不足三个月生活费。下期账单前可从银行提款，退休金满60岁才能提取。")}</p>`:""}
     <div class="action-row">${[["regular",l("Regular","日常")],["lean",l("Save 10%","节省10%")],...(!retired?[["study",l("Study +RM150","进修 +RM150")]]:[])].map(([id,name])=>`<button class="button ${g.plan.budget===id?"primary":"secondary"}" data-action="set-budget" data-budget="${id}">${name}</button>`).join("")}
     ${retired?`<button class="button secondary" data-action="toggle-draw">${g.plan.autoDraw?l("Stop pension draw","关闭退休金自动提款"):l("Enable pension draw","开启退休金自动提款")}</button>`:""}</div>
     <p>${l("Lean lasts up to six months. ","节省计划持续最多六个月。")}${retired?l("Automatic withdrawals target three months of cash after bills. They move your existing savings.","自动提款在支付账单后补足三个月生活费，使用已有退休金。"):l("Each 12 months of study raises future pay by 1.5%.","累计进修12个月后，工资提高1.5%。")} ${retired?"":(g.plan.study||0)+"/12"}</p>
-    ${g.plan.decision?`<p>${l("Last decision · next bill adjustment","上次决定 · 下期账单调整")} ${money(g.plan.due+g.plan.instalments.reduce((n,x)=>n+x.amount,0))}</p>`:""}
+    ${g.plan.decision?`<p>${l("Last decision · next bill adjustment","上次决定 · 下期账单调整")} ${money(g.plan.due+(g.plan.instalments||[]).reduce((n,x)=>n+x.amount,0))}</p>`:""}
   </section>`;
 }
 export function advice(g,s){

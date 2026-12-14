@@ -18,6 +18,8 @@ Open **http://127.0.0.1:3000**. Runtime has no third-party dependencies; `npm in
 
 安装 Node.js 24 LTS 后运行以上命令，打开本地地址。可注册本地账户，也可游客试玩；游客注册后保留原有进度。游戏在每次成功操作及月度结算后自动保存。账户与存档保存在本机此项目的 `data/` 中，不会上传 GitHub。
 
+从 ZIP 运行时先解压，在能看到 `package.json` 的文件夹中打开 PowerShell，执行 `npm start`。更新旧版本前先停止服务器，备份整个 `data` 文件夹。旧存档保留原有财务数据，体验新开局请新建一局。
+
 ## Life stages / 人生阶段
 
 All four browser game modes count from the start of the run. Use Bank for fixed deposits and Market for emergency planning and insurance during the first 36 months, trade stocks without leverage for the next 60 months, and access the full market, property and businesses after month 96.
@@ -44,7 +46,7 @@ The browser runs plain JavaScript modules. One Node.js process serves the UI, ha
 | Simulation 模拟引擎 | [`simulation.js`](server/core/simulation.js), [`monthly.js`](server/core/monthly.js), [`market.js`](server/core/market.js) | Dispatch actions, advance monthly settlement, and update simulated prices and news. 分派操作、推进月度结算，更新模拟行情和新闻。 |
 | Game settings and reports 参数与报告 | [`config.js`](server/core/config.js), [`finance.js`](server/core/finance.js) | Set modes, difficulty presets, and asset parameters. Calculate balances, month-end snapshots, and report summaries. 配置模式、难度和资产，计算余额、月末快照及报告汇总。 |
 | Shared calculations 共用计算 | [`order-math.js`](public/order-math.js), [`leverage-math.js`](public/leverage-math.js) | Share order fee and leverage calculations between browser previews and server execution. 在前端预览与服务端执行时复用手续费和杠杆计算。 |
-| Persistence 存档 | [`server/store.js`](server/store.js) | Save accounts, sessions, game state, and request records in local `data/v2-state.json` using atomic file replacement. 通过原子替换写入本地 JSON，保存账户、会话、游戏状态和请求记录。 |
+| Persistence 存档 | [`server/store.js`](server/store.js) | Save accounts, sessions, game state, and request records in local `data/` using atomic file replacement. 账户与旧存档保存在 v2-state.json，新局和操作回执分别写入 runs 目录。 |
 
 ### Game action flow 游戏操作流程
 
@@ -56,63 +58,37 @@ Regression tests are in [`tests/`](tests/). Browser and load checks are in [`scr
 
 回归测试见 [`tests/`](tests/)，浏览器和并发验证脚本见 [`scripts/`](scripts/)。
 
-## Playable features 已实现功能
+## Opening finances · 新局参数（RM）
 
-- **Four life modes**: Full Life 22–80 / 696 months; Early Career 22–45 / 276; Wealth Building 45–60 / 180; Retirement 60–80 / 240.
-- **Four difficulty presets**: Easy / Normal / Hard / Expert starting cash, salary, properties and Expert retirement mortgage. No opening financial holdings. Full Life gets no free asset reset at 45 or 60.
-- **Monthly settlement**: advance 1 or 3 months through the same procedure, pause for required events or unpaid bills, resume only remaining months. Salary increases 2.5% on working birthdays and stops at 60. Fixed basic living costs: RM2,000 / RM3,000 / RM2,500 at ages 45 and 60.
-- **15 assets**: six fictional stocks, gold, Bitcoin, Ethereum, crude oil, natural gas, silver, copper, wheat and corn. Crypto orders start at 0.01 coin in steps of 0.01; other assets use whole units; one monthly price; one fee per trade; current-month holdings are locked. Long-only leverage capped at 2×, or 3× for crypto, with equity-only accounting and monthly forced liquidation. Entry previews separate margin/fees/total cash and show an estimated liquidation price. Positions show current P&L, ROI and risk; close any valid quantity with a proceeds preview and recent closure history.
-- **Economy and news**: variable-duration expansion, boom, recession and recovery; persistent inflation/rates/credit/demand, correlated asset shocks, volatility clustering, fundamental valuations and multi-month news impulses. Standard public prices/news depend only on mode, difficulty and scenario month. Free uses a separate scenario and keeps its scores private.
-- **Property**: three types, purchase/mortgage, maintenance, occupied rent, vacancy/search timing, and sales at the next settlement after fee and mortgage repayment.
-- **Business**: three venture types, monthly revenue/cost/profit, retained cash, distributions, advertisements, upgrades and next-settlement sales.
-- **Banking and difficulties**: deposits, retirement saving/withdrawal, fixed amortizing loans, unpaid liabilities, one fee-bearing bill extension and bankruptcy reports. Transfers, loan principal and business distributions never become fictitious new income.
-- **Accounts and saves**: password hashing, independent accounts, guest upgrade, durable sessions, automatic saves, persisted request identifiers, owner checks and retry-safe state changes.
-- **Reports and leaderboard**: current balance sheet with spendable cash, nominal wealth chart and an inflation-adjusted comparison, and weighted score. The webpage lists the latest 24 settled months. The localized CSV includes current balances and the full history; one best completed Standard result per player/mode/difficulty.
-- **Responsive bilingual UI**: sticky month/cash/progress controls, dashboard shortcuts, exact-step trade size presets, inline order validation and dialog focus restoration; categorized stock/crypto/gold/commodity markets, energy/metals/agriculture filters, search/sort, instrument price histories and order details; homepage, setup, life board, market, portfolio, news, property, business, bank, reports, leaderboard, profile and help; keyboard focus and mobile navigation.
+| Difficulty 难度 | 22 Cash 现金 | 22 Pay 月薪 | 45 Cash 现金 | 45 Pay 月薪 | 45 Mortgage 剩余房贷 | 60 Cash 现金 | 60 Pension 退休金 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Easy 简单 | 12,000 | 3,600 | 36,000 | 5,500 | 80,000 | 30,000 | 420,000 |
+| Normal 普通 | 6,000 | 3,000 | 18,000 | 4,700 | 140,000 | 15,000 | 330,000 |
+| Hard 困难 | 3,500 | 2,650 | 10,000 | 4,250 | 175,000 | 10,000 | 275,000 |
+| Expert 专家 | 2,000 | 2,400 | 6,000 | 3,900 | 195,000 | 6,000 | 235,000 |
 
-已完成四种人生模式与四难度初始场景、月度推进、15 种资产与锁仓及杠杆、四种经济状态和 60 条双语新闻、房产出租出售、企业经营、银行与贷款、欠账延期及破产、账户与自动存档、财富图表、评分、排行榜及中英文 CSV 报告。
+Full Life (22–80) and Early Career (22–45) start without property. Wealth Building (45–60) begins with a rented RM250,000 apartment and a 180-month mortgage at 4.5%. Retirement (60–80) starts with that apartment paid off and no salary. Crossing a birthday during a run never issues another opening package. The shared [economy module](public/economy.js) defines all opening amounts. These are fictional game settings.
 
-V4 adds persistent issuer/adoption uncertainty, weaker valuation pull and liquidity tail events; benchmark-relative results distinguish decisions from salary accumulation. New games use market model v4; existing v2/v3 saves retain their original rules and are excluded from the current leaderboard. See [market model](docs/MARKET-MODEL.md).
+完整人生和青年模式从22岁无房开局。中年模式有一套出租公寓和15年剩余房贷。退休模式有一套已还清房贷的出租公寓，无工资，退休金与现金分开。完整人生到45或60岁时不会额外赠送现金或房产。上述金额为模拟参数。
 
-加密货币支持 0.01 个起步及递增。市场按股票、加密货币、黄金和商品分类，商品再细分能源、金属及农产品。新开人生采用升级算法；旧存档继续原规则，排行榜只接受当前算法的新游戏。
+## Decisions and scores · 决策与评分
 
-## Opening finances 初始财务
+- Budget and career. Basic monthly costs start at RM2,000, RM3,000 or RM2,500 by age and adjust annually with prices. An optional lean plan saves 10% for six months. Each 12 months of RM150 study adds 1.5% to future pay. Salary grows 2.5% on working birthdays and ends at 60. 年度选择会影响后续账单、收入或出租状况，退休后可开启自动提款。
+- Housing. Studio, apartment, condominium and shoplot prices follow the property market. New mortgages require 20% down at 4.5% over 240 months and a three-month cash buffer. A single home can lower basic costs by 30% in exchange for rent. 自住期间仍需支付维护费与房贷，不能同时收租。房产和企业出售在下月结算，分别收取2%和3%手续费。
+- Markets. Stocks, gold, crypto and commodities use simulated monthly prices. Purchases and voluntary sales charge 0.25% of trade value, minimum RM1. Trading medals use realized profit net of fees. 交易盈利奖章按已实现净利润计算，借款、工资、资产浮盈和本金转账不计入交易盈利。
+- Progress. The 24 collectible medals have five tiers. The report separates stage points from the overall score. 最终评分权重为财富30%、风险20%、现金流20%、负债15%、规划15%。只有完成标准模式且未破产的当期版本成绩进入默认排行榜。
+- Accounts. A guest can register to keep progress. Registered players can sign in on another device connected to the same server. 玩家可修改资料和密码，管理其他会话，命名、归档或恢复存档。邮箱验证和密码找回需要先配置邮件服务。
 
-All values below are **RM**. Property abbreviations: A = Apartment 公寓 (250,000), C = Condominium 高级公寓 (500,000), S = Shoplot 店屋 (800,000). Opening properties are occupied.
+## Hosting and checks · 部署与验证
 
-| Difficulty 难度 | Cash 22 | Salary 22/month | Cash 45 | Property 45 | Cash 60 | Property 60 |
-| --- | ---: | ---: | ---: | --- | ---: | --- |
-| Easy 简单 | 100,000 | 5,000 | 220,000 | C + A | 400,000 | 2C + S |
-| Normal 普通 | 60,000 | 4,500 | 140,000 | A | 280,000 | C + A |
-| Hard 困难 | 35,000 | 3,800 | 70,000 | — | 170,000 | A |
-| Expert 专家 | 20,000 | 3,200 | 40,000 | — | 90,000 | A + 120,000 mortgage |
+Run one Node.js process with persistent storage. Use [deployment instructions](docs/DEPLOYMENT.md) for Docker, TLS, data backups and email. The repository does not include a hosted database or mail service. 先在独立测试环境验证真实登录、邮件和备份恢复，再上线。不要把账号数据、存档或密钥提交到 Git。
 
-Age-45 salary compounds the age-22 salary for 23 years. Retirement salary is zero. Only Expert's opening retirement property has a mortgage: 4.5% / 240 months. Other opening properties have no loans.
-
-## Explicit assumptions 教学参数与限制
-
-Game settings are centralized in `server/core/config.js` and documented in [core notes](docs/CORE-NOTES.md): trade fee 0.25% of the traded value with a minimum of RM1.00; forced liquidation adds no fee; property/business sale fees 2%/3%; savings/retirement rates 3%/4%; personal loans 7.5% (12/24/36/60 months, maximum RM200,000 outstanding); new mortgages 20% down / 4.5% / 240 months; extension fee RM50. Asset returns, inflation, tenant chance and business prices/results are simulated balancing settings. Stock names are fictional.
-
-The benchmark automatically earns savings interest on positive cash and keeps its opening properties occupied. Free changes the private scenario; it is not a rules editor. There is no real market feed, real-money trading, external news or AI news generation. Leverage is monthly, not intraday. No weekly turns, messaging or player trading are included.
-
-使用本地文件仓库，面向单个 Node.js 进程和约 20 人的课程演示；不支持多个服务进程同时写入同一存档文件。已做短时并发与浏览器测试，尚未做长时间压力测试、真实用户研究或正式生产安全审计。公开仓库并不等于网站已部署到公网。公网部署前仍需 HTTPS、备份、运维与安全审查。账户不含邮箱验证、找回密码功能；游客会话丢失后无法按邮箱登录，建议及时注册。旧 v1 匿名存档不自动迁移到 v2。
-
-## Verification 验证
-
-```sh
+```powershell
 npm run check
 npm test
+npm run test:balance
+npm run test:strategy
 npm run test:load
 ```
 
-For real-browser checks (development dependency):
-
-```sh
-npm ci
-npx playwright install chromium
-npm run test:browser
-```
-
-On Windows, the browser check uses installed Microsoft Edge when available; otherwise it uses Playwright Chromium. Set `BROWSER_EXECUTABLE` for another compatible executable. Screenshots go to ignored `.browser-results/`.
-
-Tests cover age boundaries, exact openings, accounting, locks, leverage, rents, sales, loan amortization, bill recovery, duplicate requests, account isolation, restart, score formulas and all four Easy mode endpoints. The browser check uses temporary accounts, switches English/Chinese, checks mobile overflow, trades, saves, upgrades a guest and completes a real 276-month run into the leaderboard. `test:load` runs 20 independent accounts for 12 months each (140 HTTP requests) and reports measured local latency. These checks are also configured in GitHub Actions.
+See [verification](docs/VERIFICATION.md) for Chromium setup, coverage and limitations.

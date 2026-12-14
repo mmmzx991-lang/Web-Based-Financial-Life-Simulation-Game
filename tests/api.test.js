@@ -6,14 +6,14 @@ import { request } from "node:http";
 import { randomUUID } from "node:crypto";
 import { createApp } from "../server/app.js";
 
-async function fixture(t) {
+async function fixture(t,mailer=null) {
   const directory = mkdtempSync(join(process.cwd(), ".test-accounts-"));
   const servers = [];
   const context = { directory, servers, base: "" };
   context.start = async () => {
     if (servers.at(-1)?.listening)
       await new Promise((resolve) => servers.at(-1).close(resolve));
-    const server = createApp({ dataDir: directory });
+    const server = createApp({ dataDir: directory,mailer });
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     servers.push(server);
     context.base = `http://127.0.0.1:${server.address().port}`;
@@ -420,4 +420,69 @@ test("invalid bodies, cross-origin mutations, expired sessions, static traversal
       ).status,
     );
   assert.ok(statuses.includes(429));
+});
+
+test("account changes, verification, one-time recovery and session revocation",async t=>{
+  const out=[];
+  const f=await fixture(t,async mail=>{out.push(mail)});
+  const a=f.client(),b=f.client();
+  const email="recover@example.test",password="Before-2026";
+  const post=(who,op,values)=>who.call("/api/account/"+op,"POST",values);
+  await a.call("/api/auth/register","POST",{email,password,displayName:"One"});
+  await b.call("/api/auth/login","POST",{email,password});
+  assert.equal((await post(a,"profile",{displayName:"Two",avatar:2})).body.user.displayName,"Two");
+  await post(a,"request-verification",{});
+  assert.equal((await post(a,"verify",{code:out[0].code})).status,200);
+  assert.equal((await post(a,"verify",{code:out[0].code})).status,400);
+  assert.equal((await post(a,"password",{currentPassword:password,newPassword:"Change-2026"})).status,200);
+  assert.equal((await b.call("/api/auth/me")).body.user,null);
+  await post(b,"request-reset",{email});
+  const data={email,code:out[1].code,newPassword:"After-2026"};
+  assert.equal((await post(b,"reset",data)).status,200);
+  assert.equal((await post(b,"reset",data)).status,400);
+  assert.equal((await a.call("/api/auth/me")).body.user,null);
+  assert.equal((await a.call("/api/auth/login","POST",{email,password:data.newPassword})).status,200);
+  await post(a,"logout-all",{currentPassword:data.newPassword});
+  assert.equal((await a.call("/api/auth/me")).body.user,null);
+});
+
+test("two devices, restart, both checkpoint saves and exact replay",async t=>{
+  const f=await fixture(t),a=f.client(),b=f.client();
+  const login={email:"two@example.test",password:"Private-2026"};
+  await a.call("/api/auth/register","POST",{...login,displayName:"Device A"});
+  await b.call("/api/auth/login","POST",login);
+  let r=(await a.call("/api/games","POST",{chaptersEnabled:false})).body;
+  const path="/api/games/"+r.id;
+  const move=async action=>{
+    const response=await a.call(path+"/action","POST",{action,requestId:randomUUID(),revision:r.revision});
+    assert.equal(response.status,200,JSON.stringify(response.body.error));
+    r=response.body;
+  };
+  assert.ok(r.game.plan);
+  await move({type:"open-deposit",amount:100000,term:3});
+  assert.deepEqual(r.unlocked,["deposit"]);
+  const stale=await b.call(path+"/action","POST",{action:{type:"advance",months:1},requestId:randomUUID(),revision:0});
+  assert.equal(stale.status,409);
+  for(const edge of [36,96]){
+    while(r.game.elapsedMonths<edge-1||r.game.pendingEvent)
+      await move(r.game.pendingEvent?{type:"acknowledge-event",choice:"b"}:{type:"advance",months:r.game.elapsedMonths<=edge-4?3:1});
+    await move({type:"advance",months:3});
+    assert.equal(r.game.journey.carry,2);
+    const saved=await a.call(path+"/save","POST",{seen:r.game.journey.notice,revision:r.revision,continueBatch:false});
+    assert.equal(saved.status,200);
+    await f.start();
+    r=(await b.call(path)).body;
+    assert.equal(r.game.journey.notice,null);
+    assert.equal(r.game.journey.carry,2);
+    await move({type:"continue-months"});
+    assert.equal(r.game.elapsedMonths,edge+2);
+    assert.equal(r.game.history.length,edge+3);
+    assert.equal(r.game.journey.results.filter(x=>x.month===edge).length,1);
+  }
+  const list=await b.call("/api/games");
+  assert.equal(list.body.games[0].awardLog.filter(x=>x.id==="deposit").length,1);
+  assert.equal((await b.call(path+"/save","POST",{title:"A new name",archived:true})).status,200);
+  assert.equal((await a.call("/api/games")).body.games[0].archived,true);
+  assert.equal((await b.call(path+"/save","POST",{archived:false})).status,200);
+  assert.equal((await a.call("/api/games")).body.games[0].title,"A new name");
 });

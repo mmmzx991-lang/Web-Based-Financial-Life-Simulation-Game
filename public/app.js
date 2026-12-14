@@ -135,8 +135,7 @@ async function work(task, { modal = false } = {}) {
     if (target) target.textContent = errorText(e);
     else toast(errorText(e), true);
     if (e.status === 401) {
-      state.user = null;
-      state.session = null;
+      setUser(null);
       state.view = "home";
     }
   } finally {
@@ -285,7 +284,7 @@ async function act(action) {
 async function begin() {
   if (!state.user) setUser((await api("/api/auth/guest", "POST", {})).user);
   localStorage.removeItem("investment-home");
-  state.session = await api("/api/games", "POST", {...state.selection,chaptersEnabled:true});
+  state.session = await api("/api/games", "POST", {...state.selection});
   localStorage.setItem("investment-last-game", state.session.id);
   state.view = "life";
   toast(t("welcome"));
@@ -409,7 +408,7 @@ function quote(a) {
   if (a.type === "buy-property") {
     const type=c.propertyTypes[a.propertyType];
     const p={...type,...housingQuote(g,type,a.financing)};
-    return `${text(p.name)} · ${t("value")}: ${money(p.value)}. ${t("cash")}: ${money(p.deposit)}. ${a.financing ? `${t("annualRate")} ${p.annualRate * 100}% · ${p.term} ${t("months")}. ` : ""}${t("propertySaleHint")}`;
+    return `${text(p.name)} · ${t("value")}: ${money(p.value)}. ${t("cash")}: ${money(p.deposit)}. ${a.financing ? `${t("annualRate")} ${p.annualRate * 100}% · ${p.term} ${t("months")}. ${p.buffer?label("Keep after purchase: ","购房后须保留：")+money(p.buffer)+". ":""}` : ""}${t("propertySaleHint")}`;
   }
   if (["sell-property", "sell-business"].includes(a.type))
     return t("propertySaleHint");
