@@ -14,7 +14,10 @@ import { createApp } from "../server/app.js";
 const directory = mkdtempSync(join(process.cwd(), ".test-data-browser-"));
 const screenshots = resolve(process.env.SCREENSHOTS_DIR || ".browser-results");
 mkdirSync(screenshots, { recursive: true });
-const server = createApp({ dataDir: directory });
+import {createStore} from "../server/store.js";
+import {createGame as legacy} from "../tests/legacy-fixture.js";
+const store=createStore(directory);
+const server = createApp({store});
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 const edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
@@ -51,16 +54,13 @@ try {
   await page.locator('[data-view="setup"]').first().click();
   await page.locator('[data-mode="wealth-building"]').click();
   await page.locator('[data-difficulty="normal"]').click();
-  assert.match(await page.locator(".setup-preview").innerText(), /140,000/);
+  assert.match(await page.locator(".setup-preview").innerText(), /18,000/);
   await page.locator("[data-start-game]").click();
   await page.locator(".life-layout").waitFor();
   // Exercise the general market suite on a legacy run. The stage-specific
   // browser suite covers the gated desks through the actual new-game workflow.
-  const created = await page.request.post(base + "/api/games", {
-    data: { mode: "wealth-building", difficulty: "normal", ruleset: "standard" },
-  });
-  assert.equal(created.status(), 201);
-  const { id: legacyId } = await created.json();
+  const legacyId=randomUUID(),ownerId=(await (await page.request.get(base+"/api/auth/me")).json()).user.id;
+  store.commit(s=>{s.games[legacyId]={id:legacyId,ownerId,updatedAt:new Date().toISOString(),game:legacy({mode:"wealth-building"}),actions:{}}});
   await page.evaluate(id => localStorage.setItem("investment-last-game", id), legacyId);
   await page.reload();
   await page.locator(".life-layout").waitFor();
@@ -252,7 +252,7 @@ try {
   assert.ok(me.user.guest);
   await nav("profile");
   await page.locator('[data-auth="register"]').click();
-  await page.locator('[name="displayName"]').fill("Browser Player");
+  await page.locator('#auth-form [name="displayName"]').fill("Browser Player");
   const email = `browser-${Date.now()}@example.test`;
   await page.locator('[name="email"]').fill(email);
   await page.locator('[name="password"]').fill("Browser-Test-926");
@@ -366,8 +366,13 @@ try {
     turns = 0;
   while (run.game.status !== "completed" && turns++ < 150) {
     assert.notEqual(run.game.status, "bankrupt");
+    if(run.game.journey.notice){
+      const saved=await page.request.post(base+"/api/games/"+run.id+"/save",{data:{seen:run.game.journey.notice,continueBatch:true}});
+      assert.equal(saved.status(),200);
+      run=await saved.json();continue;
+    }
     const action = run.game.pendingEvent
-      ? { type: "acknowledge-event" }
+      ? { type: "acknowledge-event",choice:"b" }
       : run.game.status === "paused"
         ? { type: "resume" }
         : { type: "advance", months: 3 };

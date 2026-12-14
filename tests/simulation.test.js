@@ -6,10 +6,10 @@ import {
   trade,
   act,
   report,
-} from "../server/core/simulation.js";
+} from "./legacy-fixture.js";
 import { MODES, ASSETS, livingCost } from "../server/core/config.js";
 
-test("exact proposal openings and initial ledger", () => {
+test("legacy save openings and initial ledger", () => {
   const expected = {
     easy: [10000000, 500000, 22000000, 40000000, 2, 3],
     normal: [6000000, 450000, 14000000, 28000000, 1, 2],

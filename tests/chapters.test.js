@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { act, createGame, report } from "../server/core/simulation.js";
+import { act, createGame, report } from "./legacy-fixture.js";
 import { milestones, stage } from "../public/chapters.js";
 import { MODES } from "../server/core/config.js";
 

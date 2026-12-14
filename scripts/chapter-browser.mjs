@@ -54,7 +54,7 @@ try {
     while (data.game.elapsedMonths < month || data.game.pendingEvent)
       await request(
         data.game.pendingEvent
-          ? { type: "acknowledge-event" }
+          ? { type: "acknowledge-event",choice:"b" }
           : { type: "advance", months: 1 },
       );
   }
@@ -106,7 +106,7 @@ try {
   await nav("profile");
   await page.getByText("Chapter medals", { exact: true }).waitFor();
   assert.equal(
-    await page.locator("details summary").filter({ hasText: "🏅" }).count(),
+    await page.locator(".award.won").filter({hasText:/First three years|Five years of investing/}).count(),
     2,
   );
   assert.deepEqual(errors, []);

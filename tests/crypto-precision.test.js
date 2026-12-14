@@ -7,7 +7,7 @@ import {
   trade,
   act,
   report,
-} from "../server/core/simulation.js";
+} from "./legacy-fixture.js";
 import { settleBaseline, values } from "../server/core/finance.js";
 import { tradeFee as fee } from "../public/order-math.js";
 import { hash } from "../server/core/market.js";

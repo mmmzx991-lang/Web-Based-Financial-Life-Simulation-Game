@@ -87,6 +87,7 @@ export function publicUser(user) {
     displayName: user.displayName,
     ...(!user.guest ? { email: user.email } : {}),
     guest: !!user.guest,
+    ...(user.avatar!==undefined?{avatar:user.avatar}:{}),...(user.verified?{verified:true}:{}),
   };
 }
 export function sessionHash(token) {
@@ -114,7 +115,7 @@ export function newSession(userId) {
   };
 }
 export function sessionCookie(req, token, maxAge = SESSION_TTL / 1000) {
-  return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${req.socket.encrypted ? "; Secure" : ""}`;
+  return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${(req.socket.encrypted||process.env.PUBLIC_ORIGIN?.startsWith("https://")) ? "; Secure" : ""}`;
 }
 export function assertSameOrigin(req) {
   if (req.headers["sec-fetch-site"] === "cross-site")
@@ -124,7 +125,7 @@ export function assertSameOrigin(req) {
       "CROSS_ORIGIN",
     );
   if (req.headers.origin !== undefined) {
-    const expected = `${req.socket.encrypted ? "https" : "http"}://${req.headers.host}`;
+    const expected = process.env.PUBLIC_ORIGIN || `${req.socket.encrypted ? "https" : "http"}://${req.headers.host}`;
     let origin;
     try {
       origin = new URL(req.headers.origin).origin;

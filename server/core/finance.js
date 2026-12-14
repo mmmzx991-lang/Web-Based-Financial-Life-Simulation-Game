@@ -1,3 +1,5 @@
+import {essential} from "../../public/economy.js";
+import {finalScore} from "./progress.js";
 import { PROPERTY_TYPES, SETTINGS, livingCost } from "./config.js";
 import { holdingValue } from "./quantities.js";
 
@@ -129,7 +131,7 @@ export function settleBaseline(
     maintenance -
     loans -
     emergencyCost -
-    livingCost(Math.floor(game.ageMonths / 12));
+    essential(game,Math.floor(game.ageMonths / 12),false);
   b.monthlySalary = Math.round(b.monthlySalary * salaryMultiplier);
   if ((game.ageMonths + 1) % 12 === 0 && game.ageMonths + 1 < 720)
     b.monthlySalary = Math.round(b.monthlySalary * 1.025);
@@ -219,7 +221,7 @@ export function report(game) {
     drawdown,
     ...game.stats,
     milestone: game.milestone,
-    score,
+    score:game.plan?finalScore(game,v,realNetWorth,realBenchmark,drawdown):score,
     history: game.history,
   };
 }

@@ -1,3 +1,5 @@
+import {stageResult} from "./progress.js";
+import {ASSETS} from "./config.js";
 import { emergencyReserve } from "../../public/protection.js";
 import {
   milestones,
@@ -85,7 +87,7 @@ export function finishChapter(game) {
               (3 * cost),
           )
         : points(25, (end.realNetWorth - opening.realNetWorth) / (3 * cost));
-  journey.results.push({
+  journey.results.push(game.plan?stageResult(game,c,startAge,months,opening):{
     id: c.id,
     startAge,
     month: game.elapsedMonths,
@@ -106,6 +108,13 @@ export function recordTradingProfit(game, assetId, amount) {
   const totals = (j.profit ??= { net: 0, btc: 0 });
   totals.net += amount;
   if (assetId === "bitcoin") totals.btc += amount;
+  if(game.plan){
+    const stats=game.plan.stats;
+    const sector=ASSETS.find(a=>a.id===assetId)?.category;
+    if(sector==="stock"||sector==="gold")stats[sector]=(stats[sector]||0)+amount;
+    if(amount>0)stats.positive=true;
+    return;
+  }
   const awards = (j.achievements ??= []);
   for (const medal of profitMedals) {
     if (totals[medal.field] < medal.target || awards.includes(medal.id))

@@ -6,7 +6,7 @@ import {
   act,
   report,
   trade,
-} from "../server/core/simulation.js";
+} from "./legacy-fixture.js";
 import { ASSETS, MODES } from "../server/core/config.js";
 
 test("bankruptcy after an extension requires the next settlement so later expenses enter final history", () => {

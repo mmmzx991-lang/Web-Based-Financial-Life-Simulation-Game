@@ -1,3 +1,4 @@
+import {advice} from "./coaching.js";
 import { t, modeLabel } from "./i18n.js";
 const csv = (rows) =>
   "\ufeff" +
@@ -28,6 +29,7 @@ export function exportReport(game, summary) {
     [t("riskScore"), summary.score.risk.toFixed(2)],
     [t("cashFlowScore"), summary.score.cashFlow.toFixed(2)],
     [t("debtScore"), summary.score.debt.toFixed(2)],
+    ...(game.plan ? [[t("planningScore"),summary.score.planning.toFixed(2)],...game.journey.results.map(r=>[t("month")+" "+r.month,r.total]),...advice(game,summary).map(x=>[x])]:[]),
     [],
     [t("monthlyHistory")],
     [

@@ -1,4 +1,7 @@
-import { livingCost } from "./living-cost.js";
+import {essential,housingQuote,financialWeights,openingPlan} from "./economy.js";
+import {controls,review} from "./coaching.js";
+import {collection} from "./medallions.js";
+import {accountTools,avatar} from "./account-tools.js";
 import { emergencyCover, emergencyReserve } from "./protection.js";
 import {stage} from "./chapters.js";
 import {chapterPanel, depositPanel, medals, label} from "./chapter-view.js";
@@ -117,7 +120,7 @@ export function shell(state, content) {
   ${state.busy ? `<div class="request-progress" role="status"><span>${t("processing")}</span></div>` : ""}${game ? `<nav class="mobile-nav" aria-label="${t("life")}">${["life", "market", "assets", "news", "more"].map((id) => navButton(id, state.view, true)).join("")}</nav>` : ""}`;
 }
 export function home(state) {
-  const last=state.games?.find(g=>g.id===localStorageSafe()) || state.games?.[0];
+  const last=state.games?.find(g=>!g.archived&&g.id===localStorageSafe()) || state.games?.find(g=>!g.archived);
   function localStorageSafe(){return globalThis.localStorage?.getItem("investment-last-game");}
   return `<section class="home-hero"><div><p class="eyebrow">${t("tagline")}</p><h1>${t("heroTitle").replace("\n", "<br>")}</h1><p class="hero-description">${t("heroDescription")}</p><div class="hero-actions">${button(`${t("start")} ${icon("arrow")}`, 'data-view="setup"')}${!state.session && last ? button(t("continue")+" · "+modeLabel(last.mode)+" · "+t("age")+" "+Math.floor(last.ageMonths/12), `data-load="${E(last.id)}"`, "primary") : state.session ? button(t("continue"), 'data-view="life"', "secondary") : button(t("signin"), 'data-auth="login"', "secondary")}</div><div class="hero-facts"><span>${t("fourModes")}</span><span>${t("fourLevels")}</span><span>${t("fifteenAssets")}</span></div></div><div class="hero-map">${scene()}<span class="map-tag map-tag-one">${icon("market")}${t("marketStreet")}</span><span class="map-tag map-tag-two">${icon("property")}${t("propertyQuarter")}</span><span class="map-tag map-tag-three">${icon("business")}${t("businessAvenue")}</span></div></section><div class="home-intro"><h2>${t("monthRhythm")}</h2><div class="three-columns">${[
     ["introPlan", "introPlanBody", "life"],
@@ -136,10 +139,7 @@ export function setup(state) {
   const modes = Object.entries(config.modes);
   const diff = config.difficulties[selection.difficulty],
     start = config.modes[selection.mode][0];
-  const cash = diff[`cash${start}`] || 0,
-    salary =
-      start >= 60 ? 0 : Math.round(diff.salary22 * Math.pow(1.025, start - 22));
-  const properties = diff[`properties${start}`] || [];
+  const {cash,salary,homes:properties,pension,mortgage}=diff.openings?.[start]??openingPlan(selection.difficulty,start);
   return `${title(t("tagline"), t("setupTitle"), t("setupDescription"))}<div class="setup-layout"><section><div class="mode-grid">${modes.map(([id, [a, b]]) => `<button class="mode-card ${selection.mode === id ? "selected" : ""}" data-mode="${id}" aria-pressed="${selection.mode === id}"><div class="mode-icon">${icon(id === "retirement" ? "bank" : id === "wealth-building" ? "property" : id === "early-career" ? "business" : "life")}</div><span class="eyebrow">${(b - a) * 12} ${t("months")}</span><h2>${modeLabel(id)}</h2><strong>${a}–${b}</strong><span class="mode-tick">${selection.mode === id ? "✓" : "↗"}</span></button>`).join("")}</div><section class="panel"><h2>${t("difficulty")}</h2><div class="segmented">${Object.keys(
     config.difficulties,
   )
@@ -157,14 +157,14 @@ export function setup(state) {
           .map(E)
           .join(" + ")
       : t("none"),
-  )}${line(t("startDebt"), money(start === 60 ? diff.mortgage60 || 0 : 0))}<p class="small muted">${t("noOpeningInvestments")}</p>${button(`${t("begin")} ${icon("arrow")}`, "data-start-game", "primary full-width")}${!state.user ? `<p class="small muted">${t("guestHint")}</p>` : ""}</aside></div>`;
+  )}${line(t("startDebt"), money(mortgage))}${line(t("retirementBalance"),money(pension))}<p>${label("Months 1–36 · Save & protect","第1–36个月 · 储蓄保障")}<br>${label("37–96 · Stocks","第37–96个月 · 现货股票")}<br>${label("97+ · Full market","第97个月起 · 综合市场")}</p><p class="small muted">${t("noOpeningInvestments")}</p>${button(`${t("begin")} ${icon("arrow")}`, "data-start-game", "primary full-width")}${!state.user ? `<p class="small muted">${t("guestHint")}</p>` : ""}</aside></div>`;
 }
 export function pausedBanner(game) {
   if (game.status !== "paused") return "";
   const bill = game.unpaidBill,
     event = game.pendingEvent;
   const ledger = game.pendingSettlement?.ledger;
-  return `<section class="pause-banner ${bill ? "danger" : ""}" role="status"><div>${icon("warning")}<h2>${bill ? t("billTitle") : t("pauseTitle")}</h2></div>${event ? `<h3>${E(text(event.title))}</h3><p>${E(text(event.body))}</p>` : ""}${bill ? `${line(t("billAmount"), money(bill.amount))}${line(t("cash"), money(game.cash))}${line(t("shortfall"), money(Math.max(0, bill.amount - game.cash)))}${protectionBreakdown(ledger)}<p>${t("billHint")}</p>` : ""}<p>${t("remaining")}: ${game.remainingAdvance || 0}</p><div class="action-row">${event ? actionButton(t("resolve"), "acknowledge-event") : ""}${bill ? actionButton(t("payBill"), "pay-bill") + (!bill.extended ? actionButton(t("extendBill"), "extend-bill") : pill(t("extensionUsed"))) : ""}${(!bill || (bill.extended && !game.pendingSettlement)) && !event ? actionButton(t("resume"), "resume", {}, "primary") : ""}${bill && game.pendingSettlement ? actionButton(t("declareBankruptcy"), "declare-bankruptcy", {}, "danger-button") : ""}</div></section>`;
+  return `<section class="pause-banner ${bill ? "danger" : ""}" role="status"><div>${icon("warning")}<h2>${bill ? t("billTitle") : t("pauseTitle")}</h2></div>${event ? `<h3>${E(text(event.title))}</h3><p>${E(text(event.body))}</p>` : ""}${bill ? `${line(t("billAmount"), money(bill.amount))}${line(t("cash"), money(game.cash))}${line(t("shortfall"), money(Math.max(0, bill.amount - game.cash)))}${protectionBreakdown(ledger)}<p>${t("billHint")}</p>` : ""}<p>${t("remaining")}: ${game.remainingAdvance || 0}</p><div class="action-row">${event?.choices ? actionButton(label("A · First option","A · 第一项"),"acknowledge-event",{choice:"a"},"primary")+actionButton(label("B · Second option","B · 第二项"),"acknowledge-event",{choice:"b"}) : event ? actionButton(t("resolve"), "acknowledge-event") : ""}${bill ? actionButton(t("payBill"), "pay-bill") + (!bill.extended ? actionButton(t("extendBill"), "extend-bill") : pill(t("extensionUsed"))) : ""}${(!bill || (bill.extended && !game.pendingSettlement)) && !event ? actionButton(t("resume"), "resume", {}, "primary") : ""}${bill && game.pendingSettlement ? actionButton(t("declareBankruptcy"), "declare-bankruptcy", {}, "danger-button") : ""}</div></section>`;
 }
 function advanceButtons(game) {
   if (!canAct(game))
@@ -200,7 +200,7 @@ function shortcuts(state) {
 
 export function life(state) {
   const { game: g, summary: s } = state.session;
-  return `${title(t("tagline"), t("dashboardTitle"), t("dashboardDescription"))}${chapterPanel(g)}${pausedBanner(g)}${!canAct(g) ? `<div class="notice">${t("completedHint")} ${button(t("viewReport"), 'data-view="report"', "secondary")}</div>` : ""}<div class="metrics four">${card(t("netWorth"), money(s.netWorth), `${t("realWealth")} ${money(s.realNetWorth)} · ${t("versusBenchmark")} ${money(s.realNetWorth - s.realBenchmark)}`, "highlight")}${card(t("cash"), money(g.cash), `${t("savings")} ${money(g.savings)}`)}${card(t("salary"), money(g.monthlySalary), s.retired ? t("retired") : t("monthlyLiving") + " " + money(s.age < 45 ? 200000 : s.age < 60 ? 300000 : 250000))}${card(t("liabilities"), money(s.liabilities), `${t("priceIndex")} ${number(g.priceIndex)}`)}</div>${shortcuts(state)}<div class="life-layout"><section class="panel life-world"><div class="panel-heading"><div><p class="eyebrow">${t("thisMonth")}</p><h2>${t(g.economy || "recovery")}</h2></div>${pill(t("autosaved"), "success")}</div>${scene()}<div class="world-destinations">${[
+  return `${title(t("tagline"), t("dashboardTitle"), t("dashboardDescription"))}${chapterPanel(g)}${pausedBanner(g)}${controls(g)}${!canAct(g) ? `<div class="notice">${t("completedHint")} ${button(t("viewReport"), 'data-view="report"', "secondary")}</div>` : ""}<div class="metrics four">${card(t("netWorth"), money(s.netWorth), `${t("realWealth")} ${money(s.realNetWorth)} · ${t("versusBenchmark")} ${money(s.realNetWorth - s.realBenchmark)}`, "highlight")}${card(t("cash"), money(g.cash), `${t("savings")} ${money(g.savings)}`)}${card(t("salary"), money(g.monthlySalary), s.retired ? t("retired") : t("monthlyLiving") + " " + money(s.age < 45 ? 200000 : s.age < 60 ? 300000 : 250000))}${card(t("liabilities"), money(s.liabilities), `${t("priceIndex")} ${number(g.priceIndex)}`)}</div>${shortcuts(state)}<div class="life-layout"><section class="panel life-world"><div class="panel-heading"><div><p class="eyebrow">${t("thisMonth")}</p><h2>${t(g.economy || "recovery")}</h2></div>${pill(t("autosaved"), "success")}</div>${scene()}<div class="world-destinations">${[
     ["market", "marketStreet"],
     ["property", "propertyQuarter"],
     ["business", "businessAvenue"],
@@ -222,7 +222,7 @@ function protectionBreakdown(ledger) {
 
 function protectionDesk(g) {
   const age = Math.floor(g.ageMonths / 12);
-  const target = emergencyReserve(livingCost(age));
+  const target = emergencyReserve(essential(g,age));
   const liquid = g.cash + g.savings;
   const covered = g.journey.emergencyCover === true;
   const recent = g.history.findLast(month => month.emergencyCost > 0);
@@ -382,10 +382,11 @@ export function properties(state) {
   const { game: g } = state.session;
   return `${title(t("tagline"), t("propertyTitle"), t("propertyDescription"))}${pausedBanner(g)}<h2>${t("availableProperties")}</h2><div class="three-columns">${Object.entries(
     state.config.propertyTypes,
-  )
+  ).filter(([id])=>g.plan||id!=="studio")
+    .map(([id,p])=>[id,{...p,...housingQuote(g,p)}])
     .map(
       ([id, p]) =>
-        `<article class="panel product-card"><div class="product-illustration property-${id}">${icon("property")}<span>${text(p.name)}</span></div><h2>${E(text(p.name))}</h2>${line(t("referencePrice"), money(p.value))}${line(t("rent"), money(p.rent))}${line(t("maintenance"), money(p.maintenance))}<form data-form="buy-property"><input type="hidden" name="propertyType" value="${id}"><label class="check-field"><input type="checkbox" name="financing" checked><span>${t("financing")} · ${percent(p.downPayment || 0.2)} ${getLanguage() === "zh" ? "首付" : "down"}</span></label>${button(t("buyProperty"), 'type="submit"', "secondary full-width")}</form></article>`,
+        `<article class="panel product-card"><div class="product-illustration property-${id}">${icon("property")}<span>${text(p.name)}</span></div><h2>${E(text(p.name))}</h2>${line(t("referencePrice"), money(p.value))}${line(t("rent"), money(p.rent))}${line(t("maintenance"), money(p.maintenance))}${line(label("Down payment","按揭首付"),money(p.deposit))}${line(label("Mortgage / month","每月还款"),money(p.payment))}${line(label("Rented · net with loan","满租月净额（按揭）"),money(p.net))}${line(label("Rented · net with cash","满租月净额（全款）"),money(p.rent-p.maintenance))}<form data-form="buy-property"><input type="hidden" name="propertyType" value="${id}"><label class="check-field"><input type="checkbox" name="financing" checked><span>${t("financing")} · ${percent(p.downPayment || 0.2)} ${getLanguage() === "zh" ? "首付" : "down"}</span></label>${button(t("buyProperty"), 'type="submit"', "secondary full-width")}</form></article>`,
     )
     .join("")}</div><section class="panel"><h2>${t("ownedProperties")}</h2>${
     g.properties?.length
@@ -393,7 +394,7 @@ export function properties(state) {
           .map((p) => {
             const type = state.config.propertyTypes[p.type],
               loan = g.loans.find((l) => l.id === p.loanId);
-            return `<article class="owned-row"><div class="owned-symbol">${icon("property")}</div><div class="owned-detail"><h3>${E(text(type?.name || p.type))} ${pill(p.salePending ? t("salePending") : p.occupied ? t("occupied") : t("vacant"), p.occupied ? "success" : "warning")}</h3><p>${t("value")} ${money(p.value)} · ${t("rent")} ${money(p.occupied ? type?.rent || 0 : 0)} · ${t("maintenance")} ${money(type?.maintenance)}${loan ? " · " + t("liabilities") + " " + money(loan.principal) : ""}</p></div>${!p.salePending ? actionButton(t("listSale"), "sell-property", { propertyId: p.id }, "secondary compact") : ""}</article>`;
+            return `<article class="owned-row"><div class="owned-symbol">${icon("property")}</div><div class="owned-detail"><h3>${E(text(type?.name || p.type))} ${pill(p.salePending ? t("salePending") : p.self?label("Residence","自住"):p.occupied ? t("occupied") : t("vacant"), p.occupied ? "success" : "warning")}</h3><p>${t("value")} ${money(p.value)} · ${t("rent")} ${money(p.occupied ? p.monthlyRent??type.rent : 0)} · ${t("maintenance")} ${money(p.lastMaintenance??type?.maintenance)}${loan ? " · " + t("liabilities") + " " + money(loan.principal) : ""}</p></div>${g.plan&&!p.salePending&&p.type!=="shoplot"?actionButton(p.self?label("List for rent","改为出租"):label("Live here · save 30%","自住 · 减少30%生活费"),"use-home",{propertyId:p.id},"secondary compact"):""}${!p.salePending ? actionButton(t("listSale"), "sell-property", { propertyId: p.id }, "secondary compact") : ""}</article>`;
           })
           .join("")
       : empty(t("noProperties"))
@@ -464,14 +465,15 @@ export function reports(state) {
     ["risk", "riskScore", "15%"],
     ["cashFlow", "cashFlowScore", "15%"],
     ["debt", "debtScore", "10%"],
+    ...(g.plan?[["planning","planningScore"]]:[])
   ]
     .map(
       ([id, key, weight]) =>
-        `<article class="metric"><p>${t(key)} · ${weight}</p><strong>${Number(score[id] || 0).toFixed(2)}</strong><progress max="100" value="${Number(score[id] || 0)}" aria-label="${t(key)}"></progress></article>`,
+        `<article class="metric"><p>${t(key)} · ${g.plan?financialWeights[id]+"%":weight}</p><strong>${Number(score[id] || 0).toFixed(2)}</strong><progress max="100" value="${Number(score[id] || 0)}" aria-label="${t(key)}"></progress></article>`,
     )
     .join(
       "",
-    )}</div><p class="small muted">${t("scoreHint")}</p><div class="two-columns"><section class="panel">${line(t("totalIncome"), money(s.totalIncome))}${line(t("totalExpenses"), money(s.totalExpenses))}${line(t("totalRecordedFees"), money(s.totalRecordedFees ?? 0))}${protectionBreakdown(Object.fromEntries(
+    )}</div><p class="small muted">${t("scoreHint")}</p>${review(g,s)}<div class="two-columns"><section class="panel">${line(t("totalIncome"), money(s.totalIncome))}${line(t("totalExpenses"), money(s.totalExpenses))}${line(t("totalRecordedFees"), money(s.totalRecordedFees ?? 0))}${protectionBreakdown(Object.fromEntries(
       protectionFields.map(key => [key, g.history.reduce((total, month) => total + (month[key] ?? 0), 0)]),
     ))}${line(t("priceIndex"), number(s.priceIndex))}${line(t("milestone"), s.milestone ? t("reached") : t("notReached"))}</section><section class="panel">${line(t("drawdown"), percent(s.drawdown))}${line(t("liquidations"), number(s.forcedLiquidations))}${line(t("unpaidMonths"), number(s.unpaidMonths))}<p class="small muted">${t("pendingSaleReport")}</p></section></div><section class="panel"><h2>${t("monthlyHistory")}</h2>${
     history.length
@@ -522,7 +524,7 @@ export function leaderboard(state) {
   }</section>`;
 }
 export function profile(state) {
-  return `${title(t("tagline"), t("profileTitle"))}<section class="panel account-panel"><div class="avatar large">${E(state.user?.displayName?.slice(0, 2).toUpperCase() || "IG")}</div><div><h2>${E(state.user?.displayName || "")}</h2><p>${state.user?.guest ? t("guestAccount") : E(state.user?.email || t("localAccount"))}</p></div>${button(t("logout"), "data-logout", "secondary")}${state.user?.guest ? button(t("register"), 'data-auth="register"', "primary") : ""}</section>${state.user?.guest ? `<div class="notice">${t("guestHint")}</div>` : ""}${medals(state.games||[])}<div class="panel-heading"><h2>${t("savedGames")}</h2>${button(t("newGame"), 'data-view="setup"', "secondary")}</div><div class="saved-grid">${state.games?.length ? state.games.map((g) => `<article class="panel saved-card"><div class="panel-heading">${icon("life")}${pill(t(g.status))}</div><h2>${modeLabel(g.mode)}</h2><p>${t(g.difficulty)} · ${t(g.ruleset)}</p><p>${t("age")} ${Math.floor(g.ageMonths / 12)}</p>${button(t("load"), `data-load="${E(g.id)}"`, "secondary full-width")}</article>`).join("") : empty(t("noGames"))}</div>`;
+  return `${title(t("tagline"), t("profileTitle"))}<section class="panel account-panel"><div class="avatar large">${avatar(state.user)||E(state.user?.displayName?.slice(0, 2).toUpperCase() || "IG")}</div><div><h2>${E(state.user?.displayName || "")}</h2><p>${state.user?.guest ? t("guestAccount") : E(state.user?.email || t("localAccount"))}</p></div>${button(t("logout"), "data-logout", "secondary")}${state.user?.guest ? button(t("register"), 'data-auth="register"', "primary") : ""}</section>${state.user?.guest ? `<div class="notice">${t("guestHint")}</div>` : ""}${accountTools(state)}${collection(state.games||[])}<div class="panel-heading"><h2>${t("savedGames")}</h2>${button(t("newGame"), 'data-view="setup"', "secondary")}</div><div class="saved-grid">${state.games?.length ? state.games.map((g) => `<article class="panel saved-card"><div class="panel-heading">${icon("life")}${pill(t(g.status))}</div><h2>${E(g.title)||modeLabel(g.mode)}</h2><p>${modeLabel(g.mode)} · ${t(g.difficulty)} · ${t(g.ruleset)}</p><p>${t("age")} ${Math.floor(g.ageMonths / 12)}</p><p>${t("month")} ${g.elapsedMonths??0} · ${money(g.netWorth||0)}<br>${E(g.updatedAt?.slice(0,16).replace("T"," "))} UTC</p>${!g.archived?button(t("load"), `data-load="${E(g.id)}"`, "secondary full-width"):""}<div class="action-row"><button class="text-button" data-rename="${E(g.id)}">${label("Rename","重命名")}</button><button class="text-button" data-archive="${E(g.id)}">${g.archived?label("Restore","恢复"):label("Archive","归档")}</button></div></article>`).join("") : empty(t("noGames"))}</div>`;
 }
 export function more(state) {
   return `${title(t("tagline"), t("more"))}<div class="more-grid">${["property", "business", "bank", "report", "leaderboard", "profile", "help"].map((id) => navButton(id, state.view)).join("")}</div>`;

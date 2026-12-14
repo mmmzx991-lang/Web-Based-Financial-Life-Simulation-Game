@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as config from "../server/core/config.js";
-import { advance, createGame, report, trade } from "../server/core/simulation.js";
+import { advance, createGame, report, trade } from "./legacy-fixture.js";
 globalThis.localStorage = { getItem: () => null, setItem: () => {} };
 globalThis.document = { documentElement: { lang: "en" } };
 const { money, setLanguage, t } = await import("../public/i18n.js");

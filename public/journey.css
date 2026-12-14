@@ -1,0 +1,42 @@
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --navy:#e7f1f5; --teal:#60dec3; --ivory:#0a1622; --paper:#112434;
+  --gold:#ffca70; --muted:#abc0cf; --line:#294455; --danger:#ff9084;
+  --solid:#193c55; --inverse:#f5fbfe; --soft:#193346; --subtle:#aec6d1;
+}
+[data-theme="dark"] :is(.primary,.segmented button.selected,.mode-tick) {color:#09212c;background:#68e2c5}
+[data-theme="dark"] :is(.button.secondary,input,select,textarea) {color:var(--navy);background:#142c3c;border-color:var(--line)}
+[data-theme="dark"] :is(.app-header,.session-bar,.mobile-nav,.sidebar) {background:#0f2230}
+[data-theme="dark"] :is(.selected,.active) {border-color:var(--teal)}
+[data-theme="dark"] .product-illustration {color:var(--teal)}
+[data-theme="dark"] .metric.highlight {background:linear-gradient(120deg,#185451,#12374c)}
+[data-theme="dark"] .mode-card.selected {background:#14403f}
+[data-theme="dark"] .score-hero {background:linear-gradient(145deg,#143450,#174d50)}
+[data-theme="dark"] .score-hero strong {color:white}
+[data-theme="dark"] .map-tag {color:#182f3d;background:#f5efe3}
+.plan-coach {border-left:4px solid var(--teal); margin-bottom:18px}
+.plan-coach li {margin:9px 0}
+.plan-coach h2 {font-size:1.2rem;line-height:1.45}
+details>summary {cursor:pointer;font-weight:600;padding:.6em 0}
+details[open]>form,.stack-form[data-account] {margin:14px 0;max-width:440px}
+.medal-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(137px,100%),1fr));gap:12px;align-items:start}
+.award {background:var(--ivory);border-radius:14px;padding:10px;text-align:center;min-width:0;overflow-wrap:anywhere}
+.award summary {list-style:none;display:grid;gap:5px;justify-items:center}
+.award small {color:var(--muted)}
+.award.locked .coin {filter:grayscale(1);opacity:.45}
+.coin {width:88px;max-width:100%;height:auto;filter:drop-shadow(0 6px 5px #0309114f);transition:transform .35s}
+.award:hover .coin{transform:perspective(350px) rotateY(23deg) scale(1.08)}
+.celebration {text-align:center}
+.celebration .coin {width:108px;animation:spin-in .9s ease-out}
+.celebration .action-row {justify-content:center}
+.grade-list p {margin:5px 0 0;display:flex;justify-content:space-between;gap:10px}
+.grade-list progress {width:100%;height:7px}
+.win-popup {position:fixed;z-index:300;top:82px;right:18px;width:min(350px,90vw);max-height:66vh;overflow:auto;background:linear-gradient(130deg,#183348,#091725);color:#fff9da;padding:16px;border:1px solid #ecbd68;border-radius:16px;box-shadow:0 10px 48px #0006;animation:emerge .3s ease-out;cursor:pointer}
+.win-popup div {display:flow-root;line-height:1.6;margin-bottom:5px}
+.win-popup .coin {width:68px;float:left;margin-right:16px;animation:spin-in 1s cubic-bezier(.2,.7,.25,1)}
+.win-popup strong {color:#ffd684;font-size:17px}
+.saved-card h2{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@keyframes spin-in {from{transform:perspective(400px) rotateY(-350deg) scale(.3);opacity:0}to{transform:perspective(400px) rotateY(0);opacity:1}}
+@keyframes emerge {from{transform:translateY(-20px);opacity:0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

@@ -1,3 +1,4 @@
+import {manageAccount,mailSender} from "./account.js";
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -23,10 +24,11 @@ import {
 } from "./auth.js";
 
 export function createApp({
-  dataDir = fileURLToPath(new URL("../data/", import.meta.url)),
+  mailer=mailSender(),
+  dataDir = process.env.DATA_DIR || fileURLToPath(new URL("../data/", import.meta.url)),
+  store=createStore(dataDir),
 } = {}) {
-  const store = createStore(dataDir),
-    throttle = createAuthThrottle();
+  const throttle = createAuthThrottle();
   const server = createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "same-origin");
@@ -64,6 +66,7 @@ export function createApp({
         return send(200, { status: "ok", version: 2 });
       if (path === "/api/config" && req.method === "GET")
         return send(200, {
+          mailEnabled:!!mailer,
           modes: config.MODES,
           difficulties: config.DIFFICULTIES,
           rulesets: config.RULESETS,
@@ -77,6 +80,8 @@ export function createApp({
         });
       if (path === "/api/auth/me" && req.method === "GET")
         return send(200, { user: publicUser(currentAuth()?.user) });
+      if(path.startsWith("/api/account/")&&req.method==="POST")
+        return await manageAccount(req,res,path,{store,currentAuth,requireUser,send,throttle,mailer});
       const authRoute = path.match(
         /^\/api\/auth\/(register|login|guest|logout)$/,
       );
@@ -158,6 +163,11 @@ export function createApp({
               "Email address is already registered",
               "EMAIL_EXISTS",
             );
+          if(endpoint==="login"){
+            const latest=next.users[user.id];
+            if(latest?.credential.hash!==user.credential.hash)throw httpError(401,"Invalid email or password","INVALID_CREDENTIALS");
+            user=latest;
+          }
           next.users[user.id] = user;
           if (previous) delete next.sessions[previous.hash];
           for (const [hash, value] of Object.entries(next.sessions))
@@ -181,7 +191,8 @@ export function createApp({
         for (const record of store.games()) {
           const game = record.game;
           if (
-            Boolean(game.journey) !== (url.searchParams.get("chapters") === "1") ||
+            (url.searchParams.has("chapters") ? Boolean(game.journey) !== (url.searchParams.get("chapters")==="1") : false) ||
+            ((game.plan?.version??4)!==Number(url.searchParams.get("edition")||5)) ||
             game.version !== 2 ||
             (game.marketVersion ?? 2) !== 4 ||
             game.ruleset !== "standard" ||

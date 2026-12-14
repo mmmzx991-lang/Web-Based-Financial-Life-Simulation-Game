@@ -1,7 +1,7 @@
 import { settleMarket } from "../server/core/market.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGame, trade, act, report } from "../server/core/simulation.js";
+import { createGame, trade, act, report } from "./legacy-fixture.js";
 const opened = () =>
   trade(createGame({ difficulty: "easy" }), {
     assetId: "bitcoin",
@@ -74,7 +74,7 @@ test("partial closes do not create or lose sen across price directions and quant
 });
 import { positionMetrics, closeQuote } from "../public/leverage-math.js";
 import { positionEquity } from "../server/core/finance.js";
-import { advance } from "../server/core/simulation.js";
+import { advance } from "./legacy-fixture.js";
 const coin = { category: "crypto" };
 test("liquidation estimate matches exact monthly equity threshold on both sides", () => {
   for (const quantity of [0.01, 0.29, 1.17])

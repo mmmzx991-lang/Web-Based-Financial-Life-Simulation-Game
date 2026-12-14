@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGame, advance, act } from "../server/core/simulation.js";
+import { createGame, advance, act } from "./legacy-fixture.js";
 import { settleMarket, normal } from "../server/core/market.js";
 import { ASSETS } from "../server/core/config.js";
 

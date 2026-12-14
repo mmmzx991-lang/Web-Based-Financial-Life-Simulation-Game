@@ -1,3 +1,6 @@
+import {housingQuote} from "./economy.js";
+import {celebrate,sound} from "./medallions.js";
+import {forgot} from "./account-tools.js";
 import { emergencyCover } from "./protection.js";
 import {resultCard,label} from "./chapter-view.js";
 import {unlockMonth} from "./chapters.js";
@@ -41,6 +44,7 @@ let authMode = "login",
   confirmResolver,
   dialogOrigin = "";
 setLanguage(getLanguage());
+document.documentElement.dataset.theme=localStorage.getItem("theme")||"dark";
 async function api(path, method = "GET", body) {
   const response = await fetch(path, {
     method,
@@ -154,11 +158,15 @@ function openDialog(content, type) {
     dialogOrigin = key ? JSON.stringify([key, active.dataset[key]]) : "";
   }
   dialog.classList.toggle("trade-dialog", type === "trade");
+  document.getElementById("dialog-close").hidden=type==="chapter";
+  if(type==="chapter") sound();
+  if(type==="auth"&&authMode==="login"&&state.config.mailEnabled)
+    content+=`<button class="text-button" data-forgot>${label("Forgot password?","忘记密码？")}</button>`;
   dialogBody.innerHTML = content;
   dialogType = type;
   if (!dialog.open) dialog.showModal();
   requestAnimationFrame(() =>
-    dialog.querySelector('input:not([type="hidden"]),button')?.focus(),
+    dialog.querySelector('input:not([type="hidden"]),button:not([hidden])')?.focus(),
   );
 }
 function closeDialog() {
@@ -181,7 +189,7 @@ function closeDialog() {
 }
 function dismissDialog() {
   if (dialogType === "chapter") {
-    dialog.querySelector("[data-chapter-continue]")?.click();
+    return;
   } else closeDialog();
 }
 document.getElementById("dialog-close").onclick = dismissDialog;
@@ -214,7 +222,7 @@ async function loadLeaderboard() {
   const { mode, difficulty } = state.leaderboardFilter;
   state.entries = (
     await api(
-      `/api/leaderboard?chapters=${state.session?.game && !state.session.game.journey ? 0 : 1}&mode=${encodeURIComponent(mode)}&difficulty=${encodeURIComponent(difficulty)}`,
+      `/api/leaderboard?edition=${state.session?.game&&!state.session.game.plan?4:5}&chapters=${state.session?.game && !state.session.game.journey ? 0 : 1}&mode=${encodeURIComponent(mode)}&difficulty=${encodeURIComponent(difficulty)}`,
     )
   ).entries;
 }
@@ -250,15 +258,16 @@ async function act(action) {
     pending = JSON.parse(localStorage.getItem(key) || "null");
   } catch {}
   if (!pending || pending.fingerprint !== fingerprint)
-    pending = { fingerprint, requestId: crypto.randomUUID() };
+    pending = { fingerprint, requestId: crypto.randomUUID(),revision:state.session.revision };
   localStorage.setItem(key, JSON.stringify(pending));
   try {
     const beforeMonth = state.session.game.elapsedMonths;
     state.session = await api(`/api/games/${id}/action`, "POST", {
-      requestId: pending.requestId,
+      requestId: pending.requestId,revision:pending.revision,
       action,
     });
     localStorage.removeItem(key);
+    celebrate(state.session.unlocked);
     if(state.session.game.journey?.notice) openDialog(resultCard(state.session.game),"chapter");
     const months = state.session.game.elapsedMonths - beforeMonth;
     toast(
@@ -398,8 +407,9 @@ function quote(a) {
     return `${text(b.name)} · ${t("startupCost")}: ${money(b.cost)}. ${t("confirmMoney")}`;
   }
   if (a.type === "buy-property") {
-    const p = c.propertyTypes[a.propertyType];
-    return `${text(p.name)} · ${t("value")}: ${money(p.value)}. ${t("cash")}: ${money(a.financing ? p.value * p.downPayment : p.value)}. ${a.financing ? `${t("annualRate")} ${p.annualRate * 100}% · ${p.term} ${t("months")}. ` : ""}${t("propertySaleHint")}`;
+    const type=c.propertyTypes[a.propertyType];
+    const p={...type,...housingQuote(g,type,a.financing)};
+    return `${text(p.name)} · ${t("value")}: ${money(p.value)}. ${t("cash")}: ${money(p.deposit)}. ${a.financing ? `${t("annualRate")} ${p.annualRate * 100}% · ${p.term} ${t("months")}. ` : ""}${t("propertySaleHint")}`;
   }
   if (["sell-property", "sell-business"].includes(a.type))
     return t("propertySaleHint");
@@ -436,10 +446,11 @@ document.addEventListener("click", async (e) => {
     await work(async () => {
       const { id, game } = state.session;
       state.session = await api("/api/games/" + id + "/save", "POST", {
-        seen: game.journey?.notice,
+        seen: game.journey?.notice, revision:state.session.revision,
         continueBatch: !exiting,
       });
       if (dialog.open) closeDialog();
+      celebrate(state.session.unlocked);
       if (exiting) {
         await loadGames();
         state.session = null;
@@ -464,6 +475,32 @@ document.addEventListener("click", async (e) => {
     setLanguage(el.dataset.language);
     render();
     return;
+  }
+  if(el.hasAttribute("data-forgot")){openDialog(forgot(),"forgot");return;}
+  if(el.hasAttribute("data-theme")){
+    const theme=document.documentElement.dataset.theme==="dark"?"light":"dark";
+    document.documentElement.dataset.theme=theme;localStorage.setItem("theme",theme);return;
+  }
+  if(el.hasAttribute("data-sound")){
+    localStorage.setItem("sound",localStorage.getItem("sound")==="on"?"off":"on");sound();render();return;
+  }
+  if(el.dataset.rename||el.dataset.archive){
+    const id=el.dataset.rename||el.dataset.archive;
+    const row=state.games.find(g=>g.id===id);
+    const changes={revision:row.revision};
+    if(el.dataset.rename){
+      const title=prompt(label("Save name","存档名"),row.title||"");
+      if(title===null)return;
+      changes.title=title;
+    }else{
+      if(!row.archived&&!confirm(label("Move this save to the archive?","将存档移入归档？")))return;
+      changes.archived=!row.archived;
+    }
+    await work(async()=>{
+      const v=await api("/api/games/"+id+"/save","POST",changes);
+      if(state.session?.id===id)state.session=changes.archived?null:v;
+      await loadGames();
+    });return;
   }
   if (el.dataset.auth || el.dataset.switchAuth) {
     authMode = el.dataset.auth || el.dataset.switchAuth;
@@ -615,6 +652,19 @@ document.addEventListener("submit", async (e) => {
   const form = e.target;
   e.preventDefault();
   const values = Object.fromEntries(new FormData(form));
+  if(form.dataset.account){
+    if(state.busy)return;
+    const op=form.dataset.account;
+    await work(async()=>{
+      const v=await api("/api/account/"+op,"POST",values);
+      if(v.user)setUser(v.user);
+      if(op==="logout-all"||op==="reset"){location.reload();return;}
+      if(op==="verify")state.user=(await api("/api/auth/me")).user;
+      const note=op.startsWith("request-")?label("Check your email if eligible. Codes last 15 minutes.","符合条件的邮箱会收到验证码，15分钟内有效。"):t("saved");
+      if(dialog.open)document.getElementById("dialog-error").textContent=note;
+      else toast(note);
+    },{modal:true});return;
+  }
   if (form.id === "auth-form") {
     await work(
       async () => {
@@ -629,8 +679,8 @@ document.addEventListener("submit", async (e) => {
         );
         closeDialog();
         await loadGames();
-        if (state.games.length) {
-          await loadGame(state.games[0].id);
+        if (state.games.some(g=>!g.archived)) {
+          await loadGame(state.games.find(g=>!g.archived).id);
           state.view = "life";
         } else state.view = "setup";
         toast(t("welcome"));
@@ -710,7 +760,7 @@ async function boot() {
     if (state.user) {
       await loadGames();
       const previous = localStorage.getItem("investment-last-game"),
-        saved = state.games.find((g) => g.id === previous) || state.games[0];
+        saved = state.games.find((g) => !g.archived && g.id === previous) || state.games.find(g=>!g.archived);
       if (saved && !localStorage.getItem("investment-home")) {
         await loadGame(saved.id);
         state.view = "life";

@@ -1,3 +1,6 @@
+import {trackMonth} from "./progress.js";
+import {monthlyBudget,offerDecision,instalments} from "./decisions.js";
+import {awardChecks} from "./awards.js";
 import { settleEmergencyCover } from "./protection.js";
 import {finishChapter, matureDeposits, recordTradingProfit} from "./chapters.js";
 import {
@@ -104,6 +107,11 @@ function rentalIncome(game, ledger, target) {
   for (const property of game.properties) {
     const config = PROPERTY_TYPES[property.type];
     // Internal probability overrides support exact vacancy/lease timing fixtures.
+    if(property.self){
+      property.lastMaintenance=Math.round(config.maintenance*game.priceIndex**0.5);
+      ledger.maintenance+=property.lastMaintenance;
+      continue;
+    }
     const vacancyChance =
       property.vacancyProbability ??
       Math.min(0.035, 0.007 + Math.max(0, 1 - demand) * 0.07);
@@ -152,9 +160,8 @@ function rentalIncome(game, ledger, target) {
         });
       }
     }
-    ledger.maintenance += Math.round(
-      config.maintenance * game.priceIndex ** 0.5,
-    );
+    property.lastMaintenance=Math.round(config.maintenance*game.priceIndex**0.5);
+    ledger.maintenance+=property.lastMaintenance;
   }
 }
 
@@ -262,7 +269,7 @@ function career(game, ledger, target) {
         amount: ledger.bonus,
       });
     }
-    if (target % 60 === 6) {
+    if (!game.plan && target % 60 === 6) {
       multiplier = 1.03;
       game.pendingEvent = {
         id: `career-${target}`,
@@ -296,6 +303,11 @@ export function finishPending(game) {
   )
     game.milestone = true;
   game.history.push(snapshot(game, pending.ledger));
+  if(game.plan){
+    trackMonth(game,game.history.at(-1));
+    if(game.elapsedMonths%12===0)game.plan.costIndex=game.priceIndex;
+    if(game.ageMonths>=720 && game.plan.budget==="study")game.plan.budget="regular";
+  }
   game.pendingSettlement = null;
   if (game.status === "bankrupt") {
     game.remainingAdvance = 0;
@@ -306,6 +318,7 @@ export function finishPending(game) {
     game.pendingEvent = null;
   } else game.status = game.pendingEvent ? "paused" : "active";
   finishChapter(game);
+  if(game.plan) awardChecks(game);
 }
 
 function settleMonth(game) {
@@ -315,6 +328,7 @@ function settleMonth(game) {
   const termInterest = matureDeposits(game,target);
   dueSales(game, ledger, target);
   settleMarket(game);
+  if(game.plan) game.plan.homeIndex*=1+game.macro.propertyReturn;
   for (const holding of Object.values(game.holdings))
     holding.lockedQuantity = 0;
   for (const position of [...game.positions]) {
@@ -351,6 +365,12 @@ function settleMonth(game) {
   }
   ledger.salary = game.ageMonths < 720 ? game.monthlySalary : 0;
   const multiplier = career(game, ledger, target);
+  if(game.plan) {
+    if(game.plan.missedSalary){ledger.salary=0;game.plan.missedSalary=false;}
+    ledger.bonus+=game.plan.saleBonus||0;
+    game.plan.saleBonus=0;
+    game.plan.due=(game.plan.due||0)+instalments(game);
+  }
   game.monthlySalary = Math.round(game.monthlySalary * multiplier);
   ledger.savingsInterest = Math.round(
     (game.savings * SETTINGS.savingsRate) / 12,
@@ -373,7 +393,7 @@ function settleMonth(game) {
   rentalIncome(game, ledger, target);
   businessIncome(game, ledger, target);
   game.cash += ledger.salary + ledger.bonus + ledger.rent + ledger.dividends;
-  ledger.livingCost = livingCost(Math.floor(game.ageMonths / 12));
+  ledger.livingCost = monthlyBudget(game,ledger);
   let loanPayments = 0,
     dueLoanCount = 0;
   for (const loan of game.loans) {
@@ -417,6 +437,12 @@ function settleMonth(game) {
     dueMonth: target,
   };
   bill.amount += due;
+  if(game.plan?.autoDraw && game.ageMonths>=720){
+    const amount=Math.min(game.retirementBalance,Math.max(0,bill.amount+3*ledger.livingBase-game.cash));
+    game.retirementBalance-=amount;
+    game.cash+=amount;
+    ledger.pensionTransfer=amount;
+  }
   const paid = Math.min(Math.max(0, game.cash), bill.amount);
   game.cash -= paid;
   bill.amount -= paid;
@@ -425,6 +451,7 @@ function settleMonth(game) {
   game.pendingSettlement = { month: target, ledger };
   settleBaseline(game, ledger.bonus, multiplier, ledger.emergencyCost);
   if (game.unpaidBill) {
+    ledger.late=true;
     game.stats.unpaidMonths++;
     game.stats.latePayments += dueLoanCount;
     if (bill.extended && target >= bill.dueMonth) {
@@ -432,7 +459,10 @@ function settleMonth(game) {
       game.stats.defaults++;
       finishPending(game);
     } else game.status = "paused";
-  } else finishPending(game);
+  } else {
+    if(game.plan) offerDecision(game,target);
+    finishPending(game);
+  }
 }
 
 export function runRemaining(game) {

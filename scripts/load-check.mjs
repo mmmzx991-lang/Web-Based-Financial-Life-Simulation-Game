@@ -57,7 +57,7 @@ try {
           player.run = (
             await call(`/api/games/${player.run.id}/action`, player.cookie, {
               requestId: randomUUID(),
-              action: { type: "acknowledge-event" },
+              action: { type: "acknowledge-event", choice:"b" },
             })
           ).value;
       }),

@@ -6,7 +6,7 @@ import {
   trade,
   act,
   report,
-} from "../server/core/simulation.js";
+} from "./legacy-fixture.js";
 import { ASSETS } from "../server/core/config.js";
 import { NEWS_TEMPLATES } from "../server/core/news.js";
 

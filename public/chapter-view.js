@@ -1,3 +1,6 @@
+import {stageNames} from "./economy.js";
+import {medalArt} from "./medallions.js";
+import {badges} from "./badges.js";
 import {
   legacyChapters,
   milestones,
@@ -20,6 +23,12 @@ export function goalLabel(c) {
   return label("Inflation-adjusted wealth growth", "实际财富增长");
 }
 function breakdown(c, r) {
+  if(r.parts){
+    const weakest=[...r.parts].sort((a,b)=>a.value/a.max-b.value/b.max)[0];
+    const next=r.month===36?label("Spot stocks unlocked","已开放股票现货"):label("Full market, property and business unlocked","已开放综合交易、购房和开店");
+    return `<div class="grade-list">${r.parts.map(p=>`<p>${label(...stageNames[p.key])} <b>${p.value}/${p.max}</b></p><progress max="${p.max}" value="${p.value}"></progress>`).join("")}</div>
+      <p>${weakest.value<weakest.max?label("Review first: ","优先改善：")+label(...stageNames[weakest.key]):label("Full marks","满分")}</p><strong>${next}</strong>`;
+  }
   return `<p>${label("On-time bills", "按时付账")} ${r.paid}/40 · ${label("Cash reserve", "应急储备")} ${r.reserve}/35 · ${goalLabel(c)} ${r.goal}/25</p>`;
 }
 export function chapterPanel(g) {
@@ -42,6 +51,12 @@ export function resultCard(g) {
   const j = g.journey;
   const r = j.results.find((r) => r.id === j.notice);
   const m = [...milestones, ...legacyChapters].find((m) => m.id === r?.id);
+  if(r?.parts){
+    const b=badges.find(b=>b.id===r.id);
+    return `<section class="celebration">${medalArt(b)}<p class="eyebrow">${text(b.name)} · ${label("Month ","第 ")}${r.month}${label(""," 个月")}</p><h2>${label("Stage results","阶段结算")} · ${r.total}/100</h2>
+       ${breakdown({},r)}<p>${label("Months waiting","待推进月数")} · ${j.carry}</p>
+       <div class="action-row"><button class="button primary" data-chapter-continue>${label("Continue game","继续游戏")}</button><button class="button secondary" data-save-exit>${label("Save and exit","保存并退出")}</button></div></section>`;
+  }
   const awardNames = profitMedals
     .filter((m) => j.pendingMedals?.includes(m.id))
     .map((m) => `<p>🏅 ${text(m.name)}</p>`)

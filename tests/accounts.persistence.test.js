@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { createStore } from "../server/store.js";
 import { createApp } from "../server/app.js";
-import { createGame } from "../server/core/simulation.js";
+import { createGame } from "./legacy-fixture.js";
 import {
   sessionCookie,
   hashPassword,
@@ -125,7 +125,7 @@ test("leaderboards publish one best completed Standard result per account/catego
   t.after(() => new Promise((resolve) => server.close(resolve)));
   const base = `http://127.0.0.1:${server.address().port}`;
   const response = await fetch(
-    base + "/api/leaderboard?mode=early-career&difficulty=easy",
+    base + "/api/leaderboard?edition=4&mode=early-career&difficulty=easy",
   );
   assert.equal(response.status, 200);
   const data = await response.json();
@@ -137,7 +137,7 @@ test("leaderboards publish one best completed Standard result per account/catego
   assert.equal(data.entries[0].realNetWorth, 30000000);
   assert.ok(!JSON.stringify(data).includes("secret"));
   assert.ok(!JSON.stringify(data).includes("@"));
-  const all = await (await fetch(base + "/api/leaderboard")).json();
+  const all = await (await fetch(base + "/api/leaderboard?edition=4")).json();
   assert.equal(all.entries.length, 4);
   assert.equal(
     (await fetch(base + "/api/leaderboard?mode=invalid")).status,

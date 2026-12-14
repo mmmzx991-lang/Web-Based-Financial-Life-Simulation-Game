@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGame } from "../server/core/simulation.js";
+import { createGame } from "./legacy-fixture.js";
 import { settleMarket } from "../server/core/market.js";
 test("v4 stock buy-and-hold has material five-year losses and gains across fixed scenarios", () => {
   let losses = 0,

@@ -145,10 +145,10 @@ test("twenty concurrent accounts own isolated autosaved games, with persistent e
     players.map(async ({ client, id }, index) => {
       const deposit = await client.call(`/api/games/${id}/action`, "POST", {
         requestId: randomUUID(),
-        action: { type: "savings-deposit", amount: (index + 1) * 10000 },
+        action: { type: "open-deposit", term:3, amount: (index + 1) * 10000 },
       });
       assert.equal(deposit.status, 200);
-      assert.equal(deposit.body.game.savings, (index + 1) * 10000);
+      assert.equal(deposit.body.game.journey.deposits[0].amount, (index + 1) * 10000);
     }),
   );
   const [{ client: a, id }, { client: b }] = players;

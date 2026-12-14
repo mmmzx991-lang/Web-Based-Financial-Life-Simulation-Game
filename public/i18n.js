@@ -353,7 +353,7 @@ const words = {
     "拥有一处房产，理解一份现金流。",
   ],
   propertyDescription: [
-    "Own an apartment, condominium or shoplot. Rent depends on occupancy; loans and maintenance still matter.",
+    "Choose a home or a shoplot. Rent depends on occupancy; loans and maintenance still matter.",
     "投资公寓、住宅或商铺。租金取决于出租状态，贷款与维护费同样需要规划。",
   ],
   availableProperties: ["Explore properties", "可购房产"],
@@ -444,9 +444,10 @@ const words = {
   riskScore: ["Risk", "风险"],
   cashFlowScore: ["Cash flow", "现金流"],
   debtScore: ["Debt", "债务"],
+  planningScore:["Financial planning","财务规划"],
   scoreHint: [
-    "Each component is capped at 0–100. Weights: wealth 60%, risk 15%, cashflow 15%, debt 10%.",
-    "各分项限制在 0–100 分。权重为财富 60%、风险 15%、现金流 15%、债务 10%。",
+    "Each component ranges from 0 to 100. The percentages above show its weight.",
+    "各分项范围为0至100分，按上方对应的权重合计。",
   ],
   reportHint: [
     "Review how your wealth, cash flow and debt changed throughout this life.",
@@ -493,7 +494,7 @@ const words = {
   displayName: ["Display name", "玩家昵称"],
   passwordHint: ["At least 8 characters", "至少 8 个字符"],
   accountHint: [
-    "Keep your progress with an email and a password of at least8 characters.",
+    "Keep your progress with an email and a password of at least 8 characters.",
     "使用邮箱和至少8位密码保存并继续你的人生。",
   ],
   noGames: [
@@ -512,8 +513,8 @@ const words = {
     "1. 选择人生阶段、难度和游戏类型。\n2. 查看本月新闻、价格和个人现金流。\n3. 交易、储蓄、借款或经营房产与企业。\n4. 推进 1 或 3 个月；暂停时先处理事件或账单。\n5. 在最终报告中与保守基准比较财富变化。",
   ],
   helpRules: [
-    "Retire at 60. Salary grows 2.5% each working year. Basic monthly living costs are RM2,000 at 22–44, RM3,000 at 45–59 and RM2,500 at 60–79. No extra starting assets are granted during Full Life.",
-    "60 岁固定退休。在职工资每年增长 2.5%。每月基本生活费：22–44 岁 RM2,000，45–59 岁 RM3,000，60–79 岁 RM2,500。完整人生过程中不会重新发放初始资产。",
+    "Retire at 60. Salary grows 2.5% each working year. New runs adjust basic costs yearly for inflation. Monthly bases are RM2,000 at 22–44, RM3,000 at 45–59 and RM2,500 at 60–79. No extra starting assets are granted during Full Life.",
+    "60 岁固定退休。在职工资每年增长 2.5%。新游戏生活费每年随物价变化，月基准为22–44 岁 RM2,000，45–59 岁 RM3,000，60–79 岁 RM2,500。完整人生过程中不会重新发放初始资产。",
   ],
   diversify: ["Think beyond one asset", "不要只关注一种资产"],
   diversifyHint: [
@@ -582,6 +583,9 @@ export function errorText(error) {
       /password.*(8|short|long|characters)/i,
       "密码须符合长度要求（至少 8 个字符）。",
     ],
+    [/game changed/i,"其他设备已更新存档，请刷新后重试。"],
+    [/Keep three months/,"按揭后需要保留三个月生活费及月供。"],
+    [/One residence/,"只能同时自住一套房，请先将现有自住房改为出租。"],
     [/invalid.*(email|credentials)|incorrect.*password/i, "邮箱或密码不正确。"],
     [
       /already.*(email|account)|email.*(exists|registered)/i,

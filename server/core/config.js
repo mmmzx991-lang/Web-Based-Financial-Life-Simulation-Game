@@ -8,45 +8,11 @@ export const MODES = {
   retirement: [60, 80],
 };
 export const RULESETS = ["standard", "free"];
-export const DIFFICULTIES = {
-  easy: {
-    name: { en: "Easy", zh: "简单" },
-    cash22: 10000000,
-    salary22: 500000,
-    cash45: 22000000,
-    cash60: 40000000,
-    properties45: ["condominium", "apartment"],
-    properties60: ["condominium", "condominium", "shoplot"],
-  },
-  normal: {
-    name: { en: "Normal", zh: "普通" },
-    cash22: 6000000,
-    salary22: 450000,
-    cash45: 14000000,
-    cash60: 28000000,
-    properties45: ["apartment"],
-    properties60: ["condominium", "apartment"],
-  },
-  hard: {
-    name: { en: "Hard", zh: "困难" },
-    cash22: 3500000,
-    salary22: 380000,
-    cash45: 7000000,
-    cash60: 17000000,
-    properties45: [],
-    properties60: ["apartment"],
-  },
-  expert: {
-    name: { en: "Expert", zh: "专家" },
-    cash22: 2000000,
-    salary22: 320000,
-    cash45: 4000000,
-    cash60: 9000000,
-    properties45: [],
-    properties60: ["apartment"],
-    mortgage60: 12000000,
-  },
-};
+import {openingPlan} from "../../public/economy.js";
+export const DIFFICULTIES=Object.fromEntries(
+  [["easy","Easy","简单"],["normal","Normal","普通"],["hard","Hard","困难"],["expert","Expert","专家"]].map(([key,en,zh])=>
+    [key,{name:{en,zh},openings:Object.fromEntries([22,45,60].map(age=>[age,openingPlan(key,age)]))}])
+);
 export { livingCost } from "../../public/living-cost.js";
 export const SETTINGS = {
   tradeFee: TRADE_FEE_RATE,
@@ -204,6 +170,7 @@ export const ASSETS = [
 );
 export const PROPERTY_TYPES = Object.fromEntries(
   [
+    ["studio","Studio","单间公寓",15000000,65000,10000],
     ["apartment", "Apartment", "公寓", 25000000, 100000, 15000],
     ["condominium", "Condominium", "高级公寓", 50000000, 180000, 30000],
     ["shoplot", "Shoplot", "店屋", 80000000, 300000, 45000],
