@@ -53,7 +53,10 @@ export function chapterPanel(g) {
     label("Stock investing", "股票投资"),
     label("Open market", "综合交易"),
   ][n - 1];
-  return `<section class="panel"><h2>${n} · ${heading}</h2><p>${label("Elapsed months", "累计月数")} ${g.elapsedMonths} / ${end}</p><progress value="${g.elapsedMonths - start}" max="${end - start}"></progress><p>${n < 3 ? label("Score and medal at month ", "阶段结算与奖章：第 ") + end + label("", " 个月") : label("Save and exit at any time.", "可随时保存并退出。")}</p></section>`;
+  return `<div class="chapter-track">
+    <div><b>${n} / 3 · ${heading}</b><span>${g.elapsedMonths-start} / ${end-start} ${text({en:"months",zh:"个月"})}</span></div>
+    <progress aria-label="${heading}" value="${g.elapsedMonths-start}" max="${end-start}"></progress>
+    <small>${n===1?label("Next · Stock trading after month 36","下一阶段 · 第36个月结算后开放股票"):n===2?label("Next · All markets after month 96","下一阶段 · 第96个月结算后开放综合市场"):label("All markets unlocked","综合市场已开放")}</small></div>`;
 }
 export function resultCard(g) {
   const j = g.journey;

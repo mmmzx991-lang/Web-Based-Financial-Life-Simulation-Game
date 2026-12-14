@@ -37,8 +37,12 @@ export function wealthChart(
       position = y(value);
     return `<g><line x1="52" y1="${position}" x2="678" y2="${position}" class="chart-grid"/><text x="42" y="${position + 4}" text-anchor="end">${(value / 100000).toFixed(0)}k</text></g>`;
   }).join("");
-  const steps = [0, Math.floor((rows.length - 1) / 2), rows.length - 1];
-  return `<svg class="wealth-chart" viewBox="0 0 706 225" role="img" aria-label="${escape(labels.wealth)} / ${escape(labels.benchmark)}"><title>${escape(labels.wealth)} / ${escape(labels.benchmark)}</title>${ticks}<path d="${line("benchmark")}" class="benchmark-line"/><path d="${line("netWorth")}" class="wealth-line"/>${steps.map((i) => `<text x="${x(i)}" y="215" text-anchor="middle">${escape(labels.age)} ${Math.floor(rows[i].ageMonths / 12)}</text>`).join("")}</svg>`;
+  const steps = [...new Set([0, Math.floor((rows.length - 1) / 2), rows.length - 1])];
+  const ageLabel = i => {
+    const years=rows[i].ageMonths/12;
+    return Number.isInteger(years)?String(years):years.toFixed(1);
+  };
+  return `<svg class="wealth-chart" viewBox="0 0 706 225" role="img" aria-label="${escape(labels.wealth)} / ${escape(labels.benchmark)}"><title>${escape(labels.wealth)} / ${escape(labels.benchmark)}</title>${ticks}<path d="${line("benchmark")}" class="benchmark-line"/><path d="${line("netWorth")}" class="wealth-line"/>${steps.map((i) => `<text x="${x(i)}" y="215" text-anchor="middle">${escape(labels.age)} ${ageLabel(i)}</text>`).join("")}</svg>`;
 }
 export function priceChart(history = [], label = "Price") {
   const rows = history

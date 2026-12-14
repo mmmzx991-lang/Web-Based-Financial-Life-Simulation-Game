@@ -72,11 +72,13 @@ function toast(message, error = false) {
   node.classList.toggle("error", error);
   node.hidden = false;
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => (node.hidden = true), error ? 10000 : 4500);
+  toast.timer = setTimeout(() => (node.hidden = true), error ? 7000 : 2100);
 }
 function render() {
   if (!state.config) return;
+  const previousView=root.querySelector("main")?.dataset.screen;
   root.innerHTML = shell(state, (pages[state.view] || pages.home)(state));
+  if (previousView!==state.view) window.scrollTo({top:0,behavior:"instant"});
   document.title = t("brand");
   document
     .getElementById("dialog-close")
@@ -239,7 +241,6 @@ async function navigate(view) {
   if (view === "profile") await loadGames();
   if (view === "leaderboard") await loadLeaderboard();
   state.view = view;
-  window.scrollTo({ top: 0, behavior: "instant" });
 }
 function sen(value) {
   const n = Number(value);
@@ -285,6 +286,9 @@ async function begin() {
   if (!state.user) setUser((await api("/api/auth/guest", "POST", {})).user);
   localStorage.removeItem("investment-home");
   state.session = await api("/api/games", "POST", {...state.selection});
+  state.marketFilter="all";
+  state.marketSubfilter="all";
+  state.marketSearch="";
   localStorage.setItem("investment-last-game", state.session.id);
   state.view = "life";
   toast(t("welcome"));

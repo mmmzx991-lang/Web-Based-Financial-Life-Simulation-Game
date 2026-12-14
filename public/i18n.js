@@ -166,8 +166,8 @@ const words = {
   businessValue: ["Business value", "企业估值"],
   portfolioValue: ["Market holdings", "金融资产"],
   autosaved: ["Progress saved automatically", "进度已自动保存"],
-  nextMonth: ["Next Month", "下个月"],
-  nextThree: ["Next 3 Months", "推进 3 个月"],
+  nextMonth: ["+1 month", "+1 个月"],
+  nextThree: ["+3 months", "+3 个月"],
   advanceHint: [
     "Each month settles separately. Required events and unpaid bills pause progression.",
     "每个月分别结算；遇到必要事件或未付账单会暂停推进。",

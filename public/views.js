@@ -58,7 +58,7 @@ const button = (label, attrs = "", kind = "primary") =>
   `<button class="button ${kind}" ${attrs}>${label}</button>`;
 const pill = (label, kind = "") => `<span class="pill ${kind}">${label}</span>`;
 const title = (eyebrow, heading, description = "") =>
-  `<div class="page-title"><p class="eyebrow">${eyebrow}</p><h1>${heading}</h1>${description ? `<p>${description}</p>` : ""}</div>`;
+  `<div class="page-title">${eyebrow&&eyebrow!==t("tagline")?`<p class="eyebrow">${eyebrow}</p>`:""}<h1>${heading}</h1>${description ? `<p>${description}</p>` : ""}</div>`;
 const card = (label, value, detail = "", kind = "") =>
   `<article class="metric ${kind}"><p>${label}</p><strong>${value}</strong>${detail ? `<span>${detail}</span>` : ""}</article>`;
 const field = (label, input) =>
@@ -102,28 +102,28 @@ function headingState(game, summary) {
   const total = game.endAgeMonths - game.startAgeMonths;
   return `${t("age")} ${summary.age} · ${t("month")} ${Math.min(game.elapsedMonths + 1, total)}/${total}`;
 }
+function availableView(g,id){
+  if(!g?.journey || stage(g)===3)return true;
+  if(id==="business")return !!g.businesses.length;
+  if(id==="property")return !!g.properties.length;
+  return true;
+}
 export function shell(state, content) {
-  const game = state.session?.game,
-    summary = state.session?.summary;
+  const game = state.session?.game;
   const signed = !!state.user;
-  const navigation = [
-    "life",
-    "market",
-    "assets",
-    "news",
-    "property",
-    "business",
-    "bank",
-    "report",
-  ];
-  return `<header class="app-header"><button class="brand" data-view="${game ? "life" : "home"}"><span class="brand-mark">↗</span><span>${t("brand")}<small>${t("tagline")}</small></span></button><div class="header-context">${game ? `<strong>${headingState(game, summary)}</strong><span>${modeLabel(game.mode)} / ${t(game.difficulty)} / ${t(game.ruleset)}</span>` : ""}</div><div class="header-actions"><button class="language-button" data-language="${getLanguage() === "en" ? "zh" : "en"}" aria-label="${t("language")}">${icon("globe")}<span>${getLanguage() === "en" ? "中文" : "English"}</span></button><button class="avatar" ${signed ? 'data-view="profile"' : 'data-auth="login"'} aria-label="${signed ? t("profile") : t("signin")}">${signed ? avatar(state.user)||E(state.user.displayName?.slice(0, 2).toUpperCase() || "IG") : icon("profile")}</button></div></header>
-  <div class="app-layout ${game ? "has-sidebar" : ""}">${game ? `<aside class="sidebar"><p class="nav-caption">${t("brand")}</p><nav aria-label="${t("life")}">${navigation.map((id) => navButton(id, state.view)).join("")}</nav><div class="sidebar-bottom">${navButton("leaderboard", state.view)}${navButton("profile", state.view)}${navButton("help", state.view)}<div class="autosave-note">${icon("save")}<span>${t("autosaved")}</span></div></div></aside>` : ""}<main id="main" tabindex="-1">${game ? sessionBar(state) : ""}${content}<footer>${t("brand")} · ${t("tagline")}</footer></main></div>
+  const navigation = ["life","bank","market","assets","property","business","news","report"]
+    .filter(id=>availableView(game,id));
+  return `<header class="app-header"><button class="brand" data-view="${game ? "life" : "home"}"><span class="brand-mark">${icon("market")}</span><span>${t("brand")}</span></button><div class="header-context">${game ? `<strong>${modeLabel(game.mode)}</strong><span>${t(game.difficulty)} · ${t(game.ruleset)}</span>` : ""}</div><div class="header-actions"><button class="language-button" data-language="${getLanguage() === "en" ? "zh" : "en"}" aria-label="${t("language")}">${icon("globe")}<span>${getLanguage() === "en" ? "中文" : "English"}</span></button><button class="avatar" ${signed ? 'data-view="profile"' : 'data-auth="login"'} aria-label="${signed ? t("profile") : t("signin")}">${signed ? avatar(state.user)||E(state.user.displayName?.slice(0, 2).toUpperCase() || "IG") : icon("profile")}</button></div></header>
+  <div class="app-layout ${game ? "has-sidebar" : ""}">${game ? `<aside class="sidebar"><nav aria-label="${t("life")}">${navigation.map((id) => navButton(id, state.view)).join("")}</nav><div class="sidebar-bottom">${navButton("leaderboard", state.view)}${navButton("profile", state.view)}${navButton("help", state.view)}<div class="autosave-note">${icon("save")}<span>${t("autosaved")}</span></div></div></aside>` : ""}<main id="main" tabindex="-1" data-screen="${E(state.view)}">${game ? sessionBar(state) : ""}${content}</main></div>
   ${state.busy ? `<div class="request-progress" role="status"><span>${t("processing")}</span></div>` : ""}${game ? `<nav class="mobile-nav" aria-label="${t("life")}">${["life", "market", "assets", "news", "more"].map((id) => navButton(id, state.view, true)).join("")}</nav>` : ""}`;
 }
 export function home(state) {
-  const last=state.games?.find(g=>!g.archived&&g.id===localStorageSafe()) || state.games?.find(g=>!g.archived);
+  const playable=state.games?.filter(g=>!g.archived&&canAct(g));
+  const last=playable?.find(g=>g.id===localStorageSafe()) || playable?.[0];
   function localStorageSafe(){return globalThis.localStorage?.getItem("investment-last-game");}
-  return `<section class="home-hero"><div><p class="eyebrow">${t("tagline")}</p><h1>${t("heroTitle").replace("\n", "<br>")}</h1><p class="hero-description">${t("heroDescription")}</p><div class="hero-actions">${button(`${t("start")} ${icon("arrow")}`, 'data-view="setup"')}${!state.session && last ? button(t("continue")+" · "+modeLabel(last.mode)+" · "+t("age")+" "+Math.floor(last.ageMonths/12), `data-load="${E(last.id)}"`, "primary") : state.session ? button(t("continue"), 'data-view="life"', "secondary") : button(t("signin"), 'data-auth="login"', "secondary")}</div><div class="hero-facts"><span>${t("fourModes")}</span><span>${t("fourLevels")}</span><span>${t("fifteenAssets")}</span></div></div><div class="hero-map">${scene()}<span class="map-tag map-tag-one">${icon("market")}${t("marketStreet")}</span><span class="map-tag map-tag-two">${icon("property")}${t("propertyQuarter")}</span><span class="map-tag map-tag-three">${icon("business")}${t("businessAvenue")}</span></div></section><div class="home-intro"><h2>${t("monthRhythm")}</h2><div class="three-columns">${[
+  return `<section class="home-hero"><div><p class="eyebrow">${t("tagline")}</p><h1>${t("heroTitle").replace("\n", "<br>")}</h1><p class="hero-description">${t("heroDescription")}</p><div class="hero-actions">${state.session ? button(t("continue"),'data-view="life"') : last?button(t("continue")+" · "+modeLabel(last.mode), `data-load="${E(last.id)}"`):""}
+    ${button(`${t("start")} ${icon("arrow")}`,'data-view="setup"',last||state.session?"secondary":"primary")}
+    ${!state.user?button(t("signin"),'data-auth="login"',"secondary"):""}</div><div class="hero-facts"><span>${t("fourModes")}</span><span>${t("fourLevels")}</span><span>${t("fifteenAssets")}</span></div></div><div class="hero-map">${scene()}</div></section><div class="home-intro"><div class="three-columns">${[
     ["introPlan", "introPlanBody", "life"],
     ["introAdvance", "introAdvanceBody", "clock"],
     ["introLearn", "introLearnBody", "report"],
@@ -141,7 +141,7 @@ export function setup(state) {
   const diff = config.difficulties[selection.difficulty],
     start = config.modes[selection.mode][0];
   const {cash,salary,homes:properties,pension,mortgage}=diff.openings?.[start]??openingPlan(selection.difficulty,start);
-  return `${title(t("tagline"), t("setupTitle"), t("setupDescription"))}<div class="setup-layout"><section><div class="mode-grid">${modes.map(([id, [a, b]]) => `<button class="mode-card ${selection.mode === id ? "selected" : ""}" data-mode="${id}" aria-pressed="${selection.mode === id}"><div class="mode-icon">${icon(id === "retirement" ? "bank" : id === "wealth-building" ? "property" : id === "early-career" ? "business" : "life")}</div><span class="eyebrow">${(b - a) * 12} ${t("months")}</span><h2>${modeLabel(id)}</h2><strong>${a}–${b}</strong><span class="mode-tick">${selection.mode === id ? "✓" : "↗"}</span></button>`).join("")}</div><section class="panel"><h2>${t("difficulty")}</h2><div class="segmented">${Object.keys(
+  return `${title(t("tagline"), t("setupTitle"), t("setupDescription"))}<div class="setup-layout"><section><div class="mode-grid">${modes.map(([id, [a, b]]) => `<button class="mode-card ${selection.mode === id ? "selected" : ""}" data-mode="${id}" aria-pressed="${selection.mode === id}"><div class="mode-icon">${icon(id === "retirement" ? "bank" : id === "wealth-building" ? "property" : id === "early-career" ? "business" : "life")}</div><span class="eyebrow">${(b - a) * 12} ${t("months")}</span><h2>${modeLabel(id)}</h2><strong>${a}–${b}</strong><span class="mode-tick">${icon(selection.mode === id?"check":"arrow")}</span></button>`).join("")}</div><section class="panel"><h2>${t("difficulty")}</h2><div class="segmented">${Object.keys(
     config.difficulties,
   )
     .map(
@@ -178,40 +178,63 @@ function advanceButtons(game) {
 }
 export function sessionBar(state) {
   const g = state.session.game,
-    s = state.session.summary,
-    total = g.endAgeMonths - g.startAgeMonths,
-    progress = Math.min(100, (g.elapsedMonths / total) * 100);
-  return `<section class="session-bar ${g.status === "paused" ? "has-issue" : ""}" aria-label="${t("thisMonth")}"><div class="session-time"><span class="eyebrow">${modeLabel(g.mode)}</span><strong>${headingState(g, s)}</strong><progress value="${g.elapsedMonths}" max="${total}" aria-label="${t("lifeProgress")}"></progress></div><div class="session-cash"><span>${t("cash")}</span><strong>${money(g.cash)}</strong></div><div class="session-actions">${advanceButtons(g)}<button class="button secondary" data-save-exit>${label("Save and exit","保存并退出")}</button></div></section>`;
-}
-function shortcuts(state) {
-  const { game } = state.session;
-  const startingStage = game.journey && stage(game) === 1;
-  return `<section class="quick-access" aria-label="${t("quickAccess")}">${[
-    ["market", startingStage ? "quickProtection" : "quickMarket"],
-    ["assets", "quickPortfolio"],
-    ["bank", "quickBank"],
-    ["report", "quickReport"],
-  ]
-    .map(
-      ([id, key]) =>
-        `<button class="shortcut-card" data-view="${id}"><span class="shortcut-icon">${icon(id)}</span><strong>${t(id)}</strong><span>${t(key)}</span>${icon("arrow")}</button>`,
-    )
-    .join("")}</section>`;
+    s = state.session.summary;
+  return `<section class="session-bar ${g.status==="paused"?"has-issue":""}">
+    <div class="session-time">${icon("clock")}<strong>${headingState(g,s)}</strong></div>
+    <div class="session-cash"><span>${t("cash")}</span><strong>${money(g.cash)}</strong></div>
+    <div class="session-actions">${advanceButtons(g)}
+      <button class="button secondary save-exit" data-save-exit title="${label("Save and exit","保存并退出")}">${icon("save")}${label("Save and exit","保存退出")}</button>
+    </div>
+  </section>`;
 }
 
+function dashboardLedger(g,s) {
+  const last=g.history.at(-1);
+  const summary=g.elapsedMonths?
+    line(t("income"),money(last.income))+line(t("expenses"),money(last.expenses))+
+    line(label("Income less expenses","收支差额"),money(last.income-last.expenses)):
+    line(t("assetsTotal"),money(s.assets))+line(t("propertyValue"),money(s.propertyValue))+
+    line(t("portfolioValue"),money(s.portfolioValue));
+  return `<section class="panel ledger-card">
+    <div class="panel-heading"><h2>${g.elapsedMonths?label("Last month","上月收支"):label("Balance sheet","资产概览")}</h2>
+    <button class="text-button" data-view="report">${t("report")} ${icon("arrow")}</button></div>
+    ${summary}</section>`;
+}
 export function life(state) {
-  const { game: g, summary: s } = state.session;
-  return `${title(t("tagline"), t("dashboardTitle"), t("dashboardDescription"))}${chapterPanel(g)}${pausedBanner(g)}${controls(g)}${!canAct(g) ? `<div class="notice">${t("completedHint")} ${button(t("viewReport"), 'data-view="report"', "secondary")}</div>` : ""}<div class="metrics four">${card(t("netWorth"), money(s.netWorth), `${t("realWealth")} ${money(s.realNetWorth)} · ${t("versusBenchmark")} ${money(s.realNetWorth - s.realBenchmark)}`, "highlight")}${card(t("cash"), money(g.cash), `${t("savings")} ${money(g.savings)}`)}${card(t("salary"), money(g.monthlySalary), s.retired ? t("retired") : t("monthlyLiving") + " " + money(s.age < 45 ? 200000 : s.age < 60 ? 300000 : 250000))}${card(t("liabilities"), money(s.liabilities), `${t("priceIndex")} ${number(g.priceIndex)}`)}</div>${shortcuts(state)}<div class="life-layout"><section class="panel life-world"><div class="panel-heading"><div><p class="eyebrow">${t("thisMonth")}</p><h2>${t(g.economy || "recovery")}</h2></div>${pill(t("autosaved"), "success")}</div>${scene()}<div class="world-destinations">${[
-    ["market", "marketStreet"],
-    ["property", "propertyQuarter"],
-    ["business", "businessAvenue"],
-  ]
-    .map(([id, key]) =>
-      button(`${icon(id)} ${t(key)} ↗`, `data-view="${id}"`, "destination"),
-    )
-    .join(
-      "",
-    )}</div><div class="life-timeline">${[g.startAgeMonths/12,g.startAgeMonths/12+3,g.startAgeMonths/12+8,g.endAgeMonths/12].map((a) => `<span class="${s.age >= a ? "passed" : ""}"><b>${a}</b>${a===g.startAgeMonths/12?t("start"):a===g.endAgeMonths/12?t("report"):a===g.startAgeMonths/12+3?t("stocks"):t("market")}</span>`).join("")}</div></section><aside><section class="panel move-card"><p class="eyebrow">${t("age")} ${s.age} · ${t("month")} ${Math.min(g.elapsedMonths+1,g.endAgeMonths-g.startAgeMonths)}</p><h2>${t("introAdvance")}</h2>${advanceButtons(g)}<p class="small muted">${t("advanceHint")}</p>${line(t("assetsTotal"), money(s.assets))}${line(t("portfolioValue"), money(s.portfolioValue))}${line(t("propertyValue"), money(s.propertyValue))}${line(t("businessValue"), money(s.businessValue))}</section><section class="panel news-preview"><div class="panel-heading"><h2>${t("news")}</h2><button class="text-button" data-view="news">↗</button></div>${g.news?.length ? `<h3>${E(text(g.news[0].title))}</h3><p>${E(text(g.news[0].body))}</p>` : `<p>${t("noNews")}</p>`}</section></aside></div><section class="panel"><div class="panel-heading"><h2>${t("wealthJourney")}</h2><div class="chart-legend"><span>${t("netWorth")}</span><span>${t("benchmark")}</span></div></div>${wealthChart(g.history, { wealth: t("netWorth"), benchmark: t("benchmark"), age: t("age") })}</section>`;
+  const {game:g,summary:s}=state.session;
+  const active=canAct(g);
+  const prior=g.history.at(-1);
+  const change=prior.netWorth-(g.history.at(-2)??prior).netWorth;
+  const detail=g.elapsedMonths?`<span class="${change<0?"negative":"positive"}">${change>0?"+":""}${money(change)}</span> ${label("last settled month","上月净资产变化")}`:
+    label("Before first settlement","尚未月结");
+  const news=g.news?.[0];
+  const atStart=g.journey&&stage(g)===1;
+  const intro=atStart?label("Build a cash reserve, then choose a deposit or insurance.","先留出应急金，再考虑定存或保险。"):
+    label("Compare this month’s prices before placing an order.","先对比本月价格，再决定是否下单。");
+  const highlights=`<div class="money-strip">${[
+      [s.retired?t("retirementBalance"):t("salary"),s.retired?g.retirementBalance:g.monthlySalary],
+      [label("Base living cost","基本生活费"),essential(g)],
+      [t("savings"),g.savings],
+      [t("liabilities"),s.liabilities]
+    ].map(([name,value])=>`<div><span>${name}</span><b>${money(value)}</b></div>`).join("")}</div>`;
+  return `${pausedBanner(g)}
+    <section class="life-snapshot">
+      <div class="overview-sky"><div class="overview-amount">
+        <h1>${t("netWorth")}</h1><strong>${money(s.netWorth)}</strong><p>${detail}</p>
+        ${chapterPanel(g)}
+      </div>${scene()}</div>
+      ${highlights}
+    </section>
+    <div class="life-layout">
+      ${active ? controls(g) : `<section class="panel"><h2>${t(g.status)}</h2>${button(t("viewReport"),'data-view="report"')}</section>`}
+      ${dashboardLedger(g,s)}
+    </div>
+    <section class="panel bulletin">
+      <div class="bulletin-lead">${icon(news?"news":"market")}<div><h2>${news?E(text(news.title)):label("Getting started","从这里开始")}</h2>
+      <p>${news?E(text(news.body)):intro}</p></div></div>
+      <button class="text-button" data-view="${news?"news":"market"}">${news?t("news"):atStart?label("Insurance","保险"):t("market")} ${icon("arrow")}</button>
+    </section>
+    ${g.elapsedMonths>0?`<section class="panel"><div class="panel-heading"><h2>${t("wealthJourney")}</h2><div class="chart-legend"><span>${t("netWorth")}</span><span>${t("benchmark")}</span></div></div>${wealthChart(g.history, {wealth:t("netWorth"),benchmark:t("benchmark"),age:t("age")})}</section>`:""}`;
 }
 const protectionFields = ["protectionPremium", "emergencyCost", "protectionPayout"];
 function protectionBreakdown(ledger) {
@@ -296,19 +319,11 @@ export function market(state) {
           ? g.prices[b.id] - g.prices[a.id]
           : text(a.name).localeCompare(text(b.name)),
     );
-  const shortcuts = desk === 2
-    ? [["bank", label("Manage fixed deposits", "管理定存")]]
-    : [["bank", t("bank")], ["property", t("property")], ["business", t("business")]];
-  const links = g.journey ? `<div class="action-row">${shortcuts.map(([view, name]) => button(name, 'data-view="' + view + '"', "secondary")).join("")}</div>` : "";
-  const macro = g.macro;
-  const overview = desk === 2 ? "" : `<div class="market-categories">${groups
-    .map(([id, category, description]) => {
-      const count = state.config.assets.filter(
-        (a) => a.category === category,
-      ).length;
-      return `<button class="market-category ${filter === id ? "selected" : ""}" data-market-group="${id}" aria-pressed="${filter === id}"><span class="category-emblem">${id === "crypto" ? "₿" : id === "gold" ? "Au" : icon(id === "stocks" ? "market" : "assets")}</span><strong>${t(id)}</strong><span>${count} ${t("instruments")}</span>${icon("arrow")}</button>`;
-    })
-    .join("")}</div>`;
+  const macro=g.macro;
+  const overview=desk===2?"":`<div class="market-tabs">
+    <button data-filter="all" aria-pressed="${filter==="all"}">${label("All","全部")}</button>
+    ${groups.map(([id])=>`<button data-market-group="${id}" aria-pressed="${filter===id}">${t(id)}</button>`).join("")}
+  </div>`;
   const sections = (filter === "all" ? groups : [selected])
     .filter(Boolean)
     .map(([id, category, description]) => {
@@ -333,12 +348,16 @@ export function market(state) {
                 : a.category === "gold"
                   ? "medium"
                   : "high");
-          return `<tr><td><div class="instrument-name"><span class="asset-symbol">${E(a.symbol)}</span><span><strong>${E(text(a.name))}</strong><small>${E(text(a.sector || { en: t(id), zh: t(id) }))}${a.category === "commodity" ? " · " + t(subgroup(a.id)) : ""}</small></span></div></td><td>${money(current)}<small class="instrument-unit">/ ${E(text(a.unit || { en: t("unitUnits"), zh: t("unitUnits") }))}</small></td><td class="${delta >= 0 ? "positive" : "negative"}">${delta >= 0 ? "↑" : "↓"} ${percent(Math.abs(delta))}</td><td><span class="risk-label">${typeof risk === "object" ? E(text(risk)) : t(risk)}</span></td><td>${number(g.holdings[a.id]?.quantity || 0)}</td><td>${button(t("marketDetails"), `data-trade="${E(a.id)}"`, "secondary compact")}</td></tr>`;
+          return `<tr><td><div class="instrument-name"><span class="asset-symbol">${E(a.symbol)}</span><span><strong>${E(text(a.name))}</strong><small>${E(text(a.sector || { en: t(id), zh: t(id) }))}${a.category === "commodity" ? " · " + t(subgroup(a.id)) : ""}</small></span></div></td><td>${money(current)}<small class="instrument-unit">/ ${E(text(a.unit || { en: t("unitUnits"), zh: t("unitUnits") }))}</small></td><td class="${delta >= 0 ? "positive" : "negative"}">${delta >= 0 ? "↑" : "↓"} ${percent(Math.abs(delta))}</td><td><span class="risk-label">${typeof risk === "object" ? E(text(risk)) : t(risk)}</span></td><td data-label="${t("holding")}">${number(g.holdings[a.id]?.quantity || 0)}</td><td>${button(t("marketDetails"), `data-trade="${E(a.id)}"`, "secondary compact")}</td></tr>`;
         }),
       )}</section>`;
     })
     .join("");
-  return `${g.journey ? `<h2>${desk === 2 ? label("Spot stock desk","股票现货交易台") : label("Multi-asset trading desk","综合交易台")}</h2>` : ""}${title(t("tagline"), filter === "all" ? t("marketTitle") : t(filter), selected ? t(selected[2]) : t("marketDescription"))}${pausedBanner(g)}${g.marketState?.marketShock?.kind && g.marketState.marketShock.kind !== "normal" ? `<div class="notice" role="status"><strong>${t(g.marketState.marketShock.kind === "selloff" ? "marketSelloff" : "marketRally")}</strong><p>${t("marketShockHint")}</p></div>` : ""}${macro ? `<div class="metrics four market-macro">${card(t("policyRate"), percent(macro.policyRate))}${card(t("inflation"), percent(macro.inflation))}${card(t("economicGrowth"), percent(macro.growth))}${card(t("confidence"), percent(macro.confidence))}</div>` : ""}${links}${overview}<div class="market-toolbar"><div class="filter-row"><button class="filter-chip ${filter === "all" ? "selected" : ""}" data-filter="all">${t("marketOverview")}</button>${filter === "commodities" ? ["all", "energy", "metals", "agriculture"].map((id) => `<button class="filter-chip ${subfilter === id ? "selected" : ""}" data-subfilter="${id}">${t(id)}</button>`).join("") : ""}${pill(t(g.economy || "expansion"), "success")}</div><div class="market-search-controls">${field(t("searchAssets"), `<input id="market-search" type="search" value="${E(state.marketSearch || "")}" placeholder="${t("searchAssets")}" autocomplete="off">`)}${field(
+  const heading=desk===2 ? label("Spot stock desk","股票现货交易台") : label("Multi-asset trading desk","综合交易台");
+  return `<div class="market-heading"><h1>${heading}</h1>${pill(t(g.economy||"expansion"),"success")}</div>${pausedBanner(g)}${g.marketState?.marketShock?.kind && g.marketState.marketShock.kind !== "normal" ? `<div class="notice" role="status"><strong>${t(g.marketState.marketShock.kind === "selloff" ? "marketSelloff" : "marketRally")}</strong><p>${t("marketShockHint")}</p></div>` : ""}${macro?`<div class="economic-strip">${[["policyRate",macro.policyRate],["inflation",macro.inflation],["economicGrowth",macro.growth],["confidence",macro.confidence]].map(([id,value])=>`<span>${t(id)} <b>${percent(value)}</b></span>`).join("")}</div>`:""}
+  <div class="market-toolbar">${overview}
+    ${filter==="commodities"?`<div class="filter-row">${["all","energy","metals","agriculture"].map(id=>`<button class="filter-chip ${subfilter===id?"selected":""}" data-subfilter="${id}">${t(id)}</button>`).join("")}</div>`:""}
+    <div class="market-search-controls">${field(t("searchAssets"), `<input id="market-search" type="search" value="${E(state.marketSearch || "")}" placeholder="${t("searchAssets")}" autocomplete="off">`)}${field(
     t("sortBy"),
     select(
       "market-sort",
@@ -417,7 +436,7 @@ export function businesses(state) {
 export function bank(state) {
   const { game: g } = state.session;
   const depositsOnly = g.journey && stage(g) === 1;
-  return `${title(t("tagline"), t("bankTitle"), t("bankDescription"))}${depositPanel(g)}${pausedBanner(g)}<div class="metrics three">${card(t("cash"), money(g.cash), "", "highlight")}${card(t("savings"), money(g.savings))}${card(t("retirementBalance"), money(g.retirementBalance))}</div><div class="two-columns">${[
+  return `${title(t("tagline"), t("bankTitle"), t("bankDescription"))}${pausedBanner(g)}<div class="metrics three">${card(t("cash"), money(g.cash), "", "highlight")}${card(t("savings"), money(g.savings))}${card(t("retirementBalance"), money(g.retirementBalance))}</div>${depositPanel(g)}<div class="two-columns">${[
     ["savings", g.savings],
     ["retirement", g.retirementBalance],
   ]
@@ -461,7 +480,7 @@ export function reports(state) {
     .filter((r) => r.elapsedMonths > 0)
     .slice(-24)
     .reverse();
-  return `${(g.journey?.results.length || g.journey?.achievements?.length) ? medals([{...g.journey,awardLog:g.plan?.awardLog}],true) : ""}${title(t("tagline"), s.completed || s.bankrupt ? t("reportTitle") : t("progressReport"))}<div class="report-top"><section class="score-hero"><p class="eyebrow">${s.completed ? t("finalScore") : t("score")}</p><strong>${Number(score.total || 0).toFixed(2)}<small> / 100</small></strong><span>${modeLabel(g.mode)} / ${t(g.difficulty)} / ${t(g.ruleset)}</span>${pill(t(g.status), s.completed ? "success" : "")}</section><section class="panel final-position"><h2>${t("balanceSheet")}</h2>${line(t("cash"), money(s.cash))}${line(t("netWorth"), money(s.netWorth))}${line(t("realWealth"), money(s.realNetWorth))}${line(t("realWealth") + " · " + t("benchmark"), money(s.realBenchmark))}${line(t("versusBenchmark"), money(s.realNetWorth - s.realBenchmark))}<p class="small muted">${t("benchmarkHint")}</p>${line(t("assetsTotal"), money(s.assets))}${line(t("liabilities"), money(s.liabilities))}${button(t("download"), "data-download", "secondary")}</section></div><section class="panel"><div class="panel-heading"><h2>${t("wealthJourney")}</h2><div class="chart-legend"><span>${t("netWorth")}</span><span>${t("benchmark")}</span></div></div>${wealthChart(g.history, { wealth: t("netWorth"), benchmark: t("benchmark"), age: t("age") })}<p class="small muted">${t("reportHint")}</p></section><div class="metrics four">${[
+  return `${title(t("tagline"), s.completed || s.bankrupt ? t("reportTitle") : t("progressReport"))}<div class="report-top"><section class="score-hero"><p class="eyebrow">${s.completed ? t("finalScore") : t("score")}</p><strong>${Number(score.total || 0).toFixed(2)}<small> / 100</small></strong><span>${modeLabel(g.mode)} / ${t(g.difficulty)} / ${t(g.ruleset)}</span>${pill(t(g.status), s.completed ? "success" : "")}</section><section class="panel final-position"><h2>${t("balanceSheet")}</h2>${line(t("cash"), money(s.cash))}${line(t("netWorth"), money(s.netWorth))}${line(t("realWealth"), money(s.realNetWorth))}${line(t("realWealth") + " · " + t("benchmark"), money(s.realBenchmark))}${line(t("versusBenchmark"), money(s.realNetWorth - s.realBenchmark))}<p class="small muted">${t("benchmarkHint")}</p>${line(t("assetsTotal"), money(s.assets))}${line(t("liabilities"), money(s.liabilities))}${button(t("download"), "data-download", "secondary")}</section></div><section class="panel"><div class="panel-heading"><h2>${t("wealthJourney")}</h2><div class="chart-legend"><span>${t("netWorth")}</span><span>${t("benchmark")}</span></div></div>${wealthChart(g.history, { wealth: t("netWorth"), benchmark: t("benchmark"), age: t("age") })}<p class="small muted">${t("reportHint")}</p></section><div class="metrics four">${[
     ...Object.entries(g.plan?financialWeights:legacyReportWeights)
   ]
     .map(
@@ -470,7 +489,7 @@ export function reports(state) {
     )
     .join(
       "",
-    )}</div><p class="small muted">${t("scoreHint")}</p>${review(g,s)}<div class="two-columns"><section class="panel">${line(t("totalIncome"), money(s.totalIncome))}${line(t("totalExpenses"), money(s.totalExpenses))}${line(t("totalRecordedFees"), money(s.totalRecordedFees ?? 0))}${protectionBreakdown(Object.fromEntries(
+    )}</div><p class="small muted">${t("scoreHint")}</p>${review(g,s)}${(g.journey?.results.length || g.journey?.achievements?.length) ? medals([{...g.journey,awardLog:g.plan?.awardLog}],true) : ""}<div class="two-columns"><section class="panel">${line(t("totalIncome"), money(s.totalIncome))}${line(t("totalExpenses"), money(s.totalExpenses))}${line(t("totalRecordedFees"), money(s.totalRecordedFees ?? 0))}${protectionBreakdown(Object.fromEntries(
       protectionFields.map(key => [key, g.history.reduce((total, month) => total + (month[key] ?? 0), 0)]),
     ))}${line(t("priceIndex"), number(s.priceIndex))}${line(t("milestone"), s.milestone ? t("reached") : t("notReached"))}</section><section class="panel">${line(t("drawdown"), percent(s.drawdown))}${line(t("liquidations"), number(s.forcedLiquidations))}${line(t("unpaidMonths"), number(s.unpaidMonths))}<p class="small muted">${t("pendingSaleReport")}</p></section></div><section class="panel"><h2>${t("monthlyHistory")}</h2>${
     history.length
@@ -521,10 +540,10 @@ export function leaderboard(state) {
   }</section>`;
 }
 export function profile(state) {
-  return `${title(t("tagline"), t("profileTitle"))}<section class="panel account-panel"><div class="avatar large">${avatar(state.user)||E(state.user?.displayName?.slice(0, 2).toUpperCase() || "IG")}</div><div><h2>${E(state.user?.displayName || "")}</h2><p>${state.user?.guest ? t("guestAccount") : E(state.user?.email || t("localAccount"))}</p></div>${button(t("logout"), "data-logout", "secondary")}${state.user?.guest ? button(t("register"), 'data-auth="register"', "primary") : ""}</section>${state.user?.guest ? `<div class="notice">${t("guestHint")}</div>` : ""}${accountTools(state)}${collection(state.games||[])}<div class="panel-heading"><h2>${t("savedGames")}</h2>${button(t("newGame"), 'data-view="setup"', "secondary")}</div><div class="saved-grid">${state.games?.length ? state.games.map((g) => `<article class="panel saved-card"><div class="panel-heading">${icon("life")}${pill(t(g.status))}</div><h2>${E(g.title)||modeLabel(g.mode)}</h2><p>${modeLabel(g.mode)} · ${t(g.difficulty)} · ${t(g.ruleset)}</p><p>${t("age")} ${Math.floor(g.ageMonths / 12)}</p><p>${t("month")} ${g.elapsedMonths??0} · ${money(g.netWorth||0)}<br>${E(g.updatedAt?.slice(0,16).replace("T"," "))} UTC</p>${!g.archived?button(t("load"), `data-load="${E(g.id)}"`, "secondary full-width"):""}<div class="action-row"><button class="text-button" data-rename="${E(g.id)}">${label("Rename","重命名")}</button><button class="text-button" data-archive="${E(g.id)}">${g.archived?label("Restore","恢复"):label("Archive","归档")}</button></div></article>`).join("") : empty(t("noGames"))}</div>`;
+  return `${title(t("tagline"), t("profileTitle"))}<section class="panel account-panel"><div class="avatar large">${avatar(state.user)||E(state.user?.displayName?.slice(0, 2).toUpperCase() || "IG")}</div><div><h2>${E(state.user?.displayName || "")}</h2><p>${state.user?.guest ? t("guestAccount") : E(state.user?.email || t("localAccount"))}</p></div>${button(t("logout"), "data-logout", "secondary")}${state.user?.guest ? button(t("register"), 'data-auth="register"', "primary") : ""}</section>${state.user?.guest ? `<div class="notice">${t("guestHint")}</div>` : ""}${accountTools(state)}<div class="panel-heading"><h2>${t("savedGames")}</h2>${button(t("newGame"), 'data-view="setup"', "secondary")}</div><div class="saved-grid">${state.games?.length ? state.games.map((g) => `<article class="panel saved-card"><div class="panel-heading">${icon("life")}${pill(t(g.status))}</div><h2>${E(g.title)||modeLabel(g.mode)}</h2><p>${modeLabel(g.mode)} · ${t(g.difficulty)} · ${t(g.ruleset)}</p><p>${t("age")} ${Math.floor(g.ageMonths / 12)}</p><p>${t("month")} ${g.elapsedMonths??0} · ${money(g.netWorth||0)}<br>${E(g.updatedAt?.slice(0,16).replace("T"," "))} UTC</p>${!g.archived?button(t("load"), `data-load="${E(g.id)}"`, "secondary full-width"):""}<div class="action-row"><button class="text-button" data-rename="${E(g.id)}">${label("Rename","重命名")}</button><button class="text-button" data-archive="${E(g.id)}">${g.archived?label("Restore","恢复"):label("Archive","归档")}</button></div></article>`).join("") : empty(t("noGames"))}</div>${collection(state.games||[])}`;
 }
 export function more(state) {
-  return `${title(t("tagline"), t("more"))}<div class="more-grid">${["property", "business", "bank", "report", "leaderboard", "profile", "help"].map((id) => navButton(id, state.view)).join("")}</div>`;
+  return `${title(t("tagline"), t("more"))}<div class="more-grid">${["bank", "property", "business", "report", "leaderboard", "profile", "help"].filter(id=>availableView(state.session?.game,id)).map((id) => navButton(id, state.view)).join("")}</div>`;
 }
 export function help() {
   return `${title(t("tagline"), t("helpTitle"))}<div class="two-columns"><section class="panel"><h2>${t("help")}</h2><p class="preserve-lines">${t("helpSteps")}</p></section><section class="panel"><h2>${t("ruleset")}</h2><p>${t("helpRules")}</p><p>${t("lockHint")}</p><p>${t("leverageHint")}</p></section></div><section class="panel"><h2>${t("diversify")}</h2><p>${t("diversifyHint")}</p></section>`;

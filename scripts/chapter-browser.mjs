@@ -18,10 +18,46 @@ try {
   const page = await browser.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  const checkLayout=async(name)=>{
+    const desktop=page.viewportSize();
+    for (const width of [1440,1024,820,390,320]) {
+      await page.setViewportSize({width,height:900});
+      const issues=await page.evaluate(()=>{
+        const problems=[];
+        if(document.documentElement.scrollWidth>innerWidth+1)problems.push("horizontal overflow");
+        for(const el of document.querySelectorAll(".session-actions button,.overview-amount>strong,.market-section .table-wrap,.budget-options button")){
+          if(el.scrollWidth>el.clientWidth+1 && (innerWidth<=800||!el.matches(".table-wrap")))problems.push(el.className+" overflow");
+        }
+        const bar=document.querySelector(".session-bar");
+        if(bar && bar.clientHeight>150)problems.push("oversized toolbar");
+        const nav=document.querySelector(".mobile-nav");
+        if(nav && innerWidth<801 && nav.getBoundingClientRect().top>=innerHeight)problems.push("unreachable navigation");
+        return problems;
+      });
+      assert.deepEqual(issues,[],name+" @ "+width+"px "+issues.join(", "));
+      if(width===1440||width===390)
+        await page.screenshot({path:`.browser-results/current-${name}-${width}.png`,animations:"disabled"});
+    }
+    await page.setViewportSize(desktop);
+  };
   await page.goto(origin);
+  await page.locator('[data-view="setup"]').first().waitFor();
+  await checkLayout("home");
   await page.locator('[data-view="setup"]').first().click();
+  await page.locator("[data-start-game]").waitFor();
+  await checkLayout("setup");
   await page.locator("[data-start-game]").click();
   await page.locator(".life-layout").waitFor();
+  assert.equal(await page.locator('[data-action="advance"]').count(),2);
+  assert.equal(await page.locator('.sidebar [data-view="business"]').count(),0);
+  await checkLayout("life");
+  await page.locator("[data-language]").click();
+  await checkLayout("life-zh");
+  await page.locator("[data-language]").click();
+  await page.locator('[data-budget="lean"]').click();
+  await page.locator('[data-budget="lean"][aria-pressed="true"]').waitFor();
+  await page.locator('[data-budget="regular"]').click();
+  await page.locator('[data-budget="regular"][aria-pressed="true"]').waitFor();
   const nav = (view) => page.locator(`.sidebar [data-view="${view}"]`).click();
   await nav("market");
   await page
@@ -101,6 +137,10 @@ try {
   await nav("market");
   await page.getByText("Multi-asset trading desk", { exact: true }).waitFor();
   await page.locator('[data-trade="bitcoin"]').waitFor();
+  await checkLayout("markets");
+  await page.locator("[data-language]").click();
+  await checkLayout("markets-zh");
+  await page.locator("[data-language]").click();
   await page.locator(".session-bar [data-save-exit]").click();
   await page.locator("[data-load]").first().click();
   await nav("profile");
@@ -109,6 +149,13 @@ try {
     await page.locator(".award.won").filter({hasText:/First three years|Five years of investing/}).count(),
     2,
   );
+  await checkLayout("profile");
+  await nav("life");
+  await page.locator(".life-layout").waitFor();
+  await checkLayout("advanced");
+  await nav("report");
+  await page.locator(".score-hero").waitFor();
+  await checkLayout("report");
   assert.deepEqual(errors, []);
   console.log(
     "PASS: stages 36 and 96, carry-over, all trading desks, late save and persistent medals",
