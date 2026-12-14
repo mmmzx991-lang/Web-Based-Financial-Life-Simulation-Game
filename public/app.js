@@ -270,11 +270,9 @@ async function act(action) {
     celebrate(state.session.unlocked);
     if(state.session.game.journey?.notice) openDialog(resultCard(state.session.game),"chapter");
     const months = state.session.game.elapsedMonths - beforeMonth;
-    toast(
-      months > 0
-        ? `${t("settledMonths")}: ${months} · ${t("cash")}: ${money(state.session.game.cash)}`
-        : t("saved"),
-    );
+    if (!state.session.game.journey?.notice) {
+      toast(months > 0 ? `${t("settledMonths")}: ${months}` : t("saved"));
+    }
     if (["completed", "bankrupt"].includes(state.session.game.status))
       state.view = "report";
   } catch (e) {
@@ -291,7 +289,6 @@ async function begin() {
   state.marketSearch="";
   localStorage.setItem("investment-last-game", state.session.id);
   state.view = "life";
-  toast(t("welcome"));
 }
 function updateQuote() {
   const form = document.getElementById("trade-form");
@@ -444,6 +441,12 @@ async function perform(action) {
 document.addEventListener("click", async (e) => {
   const el = e.target.closest("button,[data-view]");
   if (!el || el.disabled || state.busy) return;
+  // A confirmation belongs to the previous action, not the next screen.
+  const status = document.getElementById("toast");
+  if (!status.classList.contains("error") || el.dataset.language || el.dataset.view) {
+    clearTimeout(toast.timer);
+    status.hidden = true;
+  }
   if (el.hasAttribute("data-chapter-continue") || el.hasAttribute("data-save-exit")) {
     const exiting = el.hasAttribute("data-save-exit");
     await work(async () => {

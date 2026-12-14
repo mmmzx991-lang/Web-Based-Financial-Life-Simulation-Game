@@ -53,6 +53,9 @@ try {
   await checkLayout("life");
   await page.locator("[data-language]").click();
   await checkLayout("life-zh");
+  await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
+  await checkLayout("life-light-zh");
+  await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
   await page.locator("[data-language]").click();
   await page.locator('[data-budget="lean"]').click();
   await page.locator('[data-budget="lean"][aria-pressed="true"]').waitFor();
@@ -137,6 +140,7 @@ try {
   await nav("market");
   await page.getByText("Multi-asset trading desk", { exact: true }).waitFor();
   await page.locator('[data-trade="bitcoin"]').waitFor();
+  assert.equal(await page.locator("#toast").isVisible(), false);
   await checkLayout("markets");
   await page.locator("[data-language]").click();
   await checkLayout("markets-zh");
