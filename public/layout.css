@@ -215,3 +215,42 @@ html .overview-amount h1,html[lang="zh-CN"] .overview-amount h1 {
   .market-section tr {column-gap:5px}
   .market-tabs button {font-size:11px;padding:7px 6px}
 }
+
+/* Learning and venture management */
+.practice-card .practice-top,.venture-result {display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between}
+.practice-card .practice-top {font-size:13px;color:var(--muted);margin-bottom:10px}
+.practice-top strong {color:var(--teal)}
+.practice-card h2 {font-size:16px;line-height:1.5;margin:0 0 10px}
+.practice-answers,.strategy-options {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.practice-answers .button,.strategy-option .button {min-width:0;white-space:normal;overflow-wrap:anywhere;padding:10px}
+.practice-result p,.practice-card p,.tech-desk p,.venture-result p,.strategy-option span {font-size:14px;line-height:1.6;color:var(--muted);margin:3px 0}
+.choice-recap,.venture-result {border-radius:12px;padding:14px 18px;background:var(--soft);font-size:14px;margin:14px 0;line-height:1.6}
+.choice-recap strong,.venture-result strong,.venture-result div>b {display:block}
+.venture-result p,.venture-result details {flex-basis:100%;margin:0}
+.tech-desk h3 {margin-bottom:4px}
+.strategy-options {margin-top:12px}
+.strategy-option {border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
+.strategy-option b {margin-top:auto}
+.strategy-option.chosen {background:var(--soft);border-color:var(--teal)}
+.selected-plan {text-align:center;font-size:14px;padding:10px;color:var(--teal)}
+.owned-business .action-row {flex-wrap:wrap;margin-top:16px}
+.owned-business .detail-row {gap:10px}
+.owned-business details summary,.practice-card summary {color:var(--teal);font-size:14px}
+[data-screen="business"] .three-columns {grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr))}
+[data-screen="business"] .product-card {align-self:stretch}
+.pause-banner {scroll-margin-top:48px}
+.pause-banner h2 {font:inherit;font-weight:700}
+.pause-banner p {font-size:14px}
+@media(max-width:950px){
+  .strategy-options {grid-template-columns:1fr}
+  .strategy-option {display:grid;grid-template-columns:1fr auto;gap:5px 12px;align-items:center}
+  .strategy-option span {grid-area:2/1/3/3}
+  .strategy-option .button,.strategy-option .selected-plan {grid-column:1/-1}
+  .strategy-option b {margin-top:0}
+}
+@media(max-width:540px){
+  .practice-answers {grid-template-columns:1fr;gap:6px}
+  .owned-business .button,.owned-business .inline-form,.owned-business .field {width:100%;min-width:0;white-space:normal}
+  .owned-business .inline-form {flex-wrap:wrap}
+  .venture-result .detail-row {flex-wrap:wrap}
+}

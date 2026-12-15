@@ -401,8 +401,8 @@ const words = {
     "暂无企业，可以从小规模经营开始。",
   ],
   businessHint: [
-    "Business valuation includes retained cash. A sale settles next month. Advertising and upgrades affect later results.",
-    "企业估值已包含留存现金，出售在下个月结算。广告与升级会影响后续经营结果。",
+    "Business valuation includes retained cash. A sale settles next month. Ads are paid from personal cash and may not recover their cost.",
+    "企业估值已包含留存现金，出售在下个月结算。广告费从个人现金扣除，不保证回本。",
   ],
   bankTitle: ["Your money, in balance.", "让现金、储蓄与债务保持平衡。"],
   bankDescription: [

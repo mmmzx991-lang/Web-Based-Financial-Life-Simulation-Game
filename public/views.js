@@ -1,4 +1,7 @@
+import {operations,techDesk} from "./venture-view.js";
+import {techQuote} from "./tech-model.js";
 import {essential,housingQuote,financialWeights,openingPlan} from "./economy.js";
+import {practicePanel,practiceReview,choiceName} from "./learning.js";
 import {controls,review} from "./coaching.js";
 import {collection} from "./medallions.js";
 import {accountTools,avatar} from "./account-tools.js";
@@ -165,7 +168,7 @@ export function pausedBanner(game) {
   const bill = game.unpaidBill,
     event = game.pendingEvent;
   const ledger = game.pendingSettlement?.ledger;
-  return `<section class="pause-banner ${bill ? "danger" : ""}" role="status"><div>${icon("warning")}<h2>${bill ? t("billTitle") : t("pauseTitle")}</h2></div>${event ? `<h3>${E(text(event.title))}</h3><p>${E(text(event.body))}</p>` : ""}${bill ? `${line(t("billAmount"), money(bill.amount))}${line(t("cash"), money(game.cash))}${line(t("shortfall"), money(Math.max(0, bill.amount - game.cash)))}${protectionBreakdown(ledger)}<p>${t("billHint")}</p>` : ""}<p>${t("remaining")}: ${game.remainingAdvance || 0}</p><div class="action-row">${event?.choices ? actionButton(label("A · First option","A · 第一项"),"acknowledge-event",{choice:"a"},"primary")+actionButton(label("B · Second option","B · 第二项"),"acknowledge-event",{choice:"b"}) : event ? actionButton(t("resolve"), "acknowledge-event") : ""}${bill ? actionButton(t("payBill"), "pay-bill") + (!bill.extended ? actionButton(t("extendBill"), "extend-bill") : pill(t("extensionUsed"))) : ""}${(!bill || (bill.extended && !game.pendingSettlement)) && !event ? actionButton(t("resume"), "resume", {}, "primary") : ""}${bill && game.pendingSettlement ? actionButton(t("declareBankruptcy"), "declare-bankruptcy", {}, "danger-button") : ""}</div></section>`;
+  return `<section class="pause-banner ${bill ? "danger" : ""}" role="status"><div>${icon("warning")}<h2>${bill ? t("billTitle") : t("pauseTitle")}</h2></div>${event ? `<h3>${E(text(event.title))}</h3><p>${E(text(event.body))}</p>` : ""}${bill ? `${line(t("billAmount"), money(bill.amount))}${line(t("cash"), money(game.cash))}${line(t("shortfall"), money(Math.max(0, bill.amount - game.cash)))}${protectionBreakdown(ledger)}<p>${t("billHint")}</p>` : ""}<p>${t("remaining")}: ${game.remainingAdvance || 0}</p><div class="action-row">${event?.choices ? actionButton(choiceName(event.type,"a"),"acknowledge-event",{choice:"a"},"primary")+actionButton(choiceName(event.type,"b"),"acknowledge-event",{choice:"b"}) : event ? actionButton(t("resolve"), "acknowledge-event") : ""}${bill ? actionButton(t("payBill"), "pay-bill") + (!bill.extended ? actionButton(t("extendBill"), "extend-bill") : pill(t("extensionUsed"))) : ""}${(!bill || (bill.extended && !game.pendingSettlement)) && !event ? actionButton(t("resume"), "resume", {}, "primary") : ""}${bill && game.pendingSettlement ? actionButton(t("declareBankruptcy"), "declare-bankruptcy", {}, "danger-button") : ""}</div></section>`;
 }
 function advanceButtons(game) {
   if (!canAct(game))
@@ -229,6 +232,7 @@ export function life(state) {
       ${active ? controls(g) : `<section class="panel"><h2>${t(g.status)}</h2>${button(t("viewReport"),'data-view="report"')}</section>`}
       ${dashboardLedger(g,s)}
     </div>
+    ${practicePanel(g)}
     <section class="panel bulletin">
       <div class="bulletin-lead">${icon(news?"news":"market")}<div><h2>${news?E(text(news.title)):label("Getting started","从这里开始")}</h2>
       <p>${news?E(text(news.body)):intro}</p></div></div>
@@ -422,16 +426,38 @@ export function properties(state) {
 }
 export function businesses(state) {
   const { game: g } = state.session;
-  return `${title(t("tagline"), t("businessTitle"), t("businessDescription"))}${pausedBanner(g)}<h2>${t("ventures")}</h2><div class="three-columns">${Object.entries(
-    state.config.businessTypes,
-  )
-    .map(
-      ([id, b]) =>
-        `<article class="panel product-card"><div class="product-illustration business-${id}">${icon("business")}<span>${E(text(b.name))}</span></div><h2>${E(text(b.name))}</h2>${line(t("startupCost"), money(b.cost))}${line(t("revenue"), money(b.revenue))}${line(t("operatingCost"), money(b.operatingCost))}${actionButton(t("startBusiness"), "start-business", { businessType: id }, "secondary full-width")}</article>`,
-    )
-    .join(
-      "",
-    )}</div><h2>${t("ownedBusinesses")}</h2>${g.businesses?.length ? g.businesses.map((b) => `<section class="panel"><div class="panel-heading"><h2>${E(text(state.config.businessTypes[b.type]?.name || b.type))}</h2>${pill(b.salePending ? t("salePending") : `${t("level")} ${b.level || 1}`)}</div><div class="metrics three">${card(t("businessCash"), money(b.cash))}${card(t("value"), money(b.value))}${card(t("revenue"), money(b.lastRevenue || 0))}</div>${!b.salePending ? `<div class="action-row">${actionButton(t("advertise"), "business-advertise", { businessId: b.id })}${actionButton(t("upgrade"), "business-upgrade", { businessId: b.id })}${actionButton(t("listSale"), "sell-business", { businessId: b.id })}</div><form class="inline-form" data-form="business-dividend"><input type="hidden" name="businessId" value="${E(b.id)}">${field(t("amount"), amount("amount", "500"))}${button(t("dividend"), 'type="submit"', "secondary")}</form>` : ""}</section>`).join("") : empty(t("noBusinesses"))}<div class="notice">${t("businessHint")}</div>`;
+  const types=state.config.businessTypes;
+  const catalogue=Object.entries(types).map(([id,b])=>{
+    const model=g.plan && id==="tech-startup"?techQuote(g,{},b,"balanced"):b;
+    const costs=model.costs??b.operatingCost;
+    return `<article class="panel product-card">
+      <div class="product-illustration business-${id}">${icon("business")}<span>${E(text(b.name))}</span></div>
+      <h2>${E(text(b.name))}</h2>
+      ${line(t("startupCost"),money(b.cost))}
+      <p class="small muted">${model===b?label("Base example · before market changes","基础示例 · 未计市场变化"):label("Current conditions · balanced estimate","当前行情 · 均衡策略试算")}</p>
+      ${line(t("revenue"),money(model.revenue))}${line(t("operatingCost"),money(costs))}
+      ${line(label("Operating profit","营业利润"),money(model.revenue-costs))}
+      ${actionButton(t("startBusiness"),"start-business",{businessType:id},"secondary full-width")}
+    </article>`;
+  }).join("");
+  const owned=g.businesses.map(b=>{
+    const config=types[b.type],adMonths=Math.max(0,b.advertisingUntil-g.marketMonth);
+    return `<section class="panel owned-business">
+      <div class="panel-heading"><h2>${E(text(config.name))}</h2>${pill(b.salePending?t("salePending"):`${t("level")} ${b.level}`)}</div>
+      ${line(t("businessCash"),money(b.cash))}${line(t("value"),money(b.value))}
+      ${operations(g,b)}${techDesk(g,b,config,actionButton)}
+      ${b.salePending?"":`<div class="action-row">
+        ${adMonths?pill(label("Ad months left · ","广告剩余月数 · ")+adMonths):
+          actionButton(t("advertise")+" · "+money(config.advertisingCost)+label(" / 3 months"," / 三个月"),"business-advertise",{businessId:b.id,locked:g.plan&&g.status!=="active"})}
+        ${b.upgradeMonth?pill(label("Upgrade pending","升级待生效")):b.level>=5?pill(label("Max level","已满级")):
+          actionButton(t("upgrade")+" · "+money(config.upgradeCost*b.level),"business-upgrade",{businessId:b.id})}
+        ${actionButton(t("listSale"),"sell-business",{businessId:b.id})}
+      </div><form class="inline-form" data-form="business-dividend"><input type="hidden" name="businessId" value="${E(b.id)}">${field(t("amount"),amount("amount","500"))}${button(t("dividend"),'type="submit"',"secondary")}</form>`}
+    </section>`;
+  }).join("");
+  return `${title(t("tagline"),t("businessTitle"),t("businessDescription"))}${pausedBanner(g)}
+    ${owned?`<h2>${t("ownedBusinesses")}</h2>${owned}`:""}
+    <h2>${t("ventures")}</h2><div class="three-columns">${catalogue}</div><div class="notice">${t("businessHint")}</div>`;
 }
 export function bank(state) {
   const { game: g } = state.session;
@@ -489,7 +515,7 @@ export function reports(state) {
     )
     .join(
       "",
-    )}</div><p class="small muted">${t("scoreHint")}</p>${review(g,s)}${(g.journey?.results.length || g.journey?.achievements?.length) ? medals([{...g.journey,awardLog:g.plan?.awardLog}],true) : ""}<div class="two-columns"><section class="panel">${line(t("totalIncome"), money(s.totalIncome))}${line(t("totalExpenses"), money(s.totalExpenses))}${line(t("totalRecordedFees"), money(s.totalRecordedFees ?? 0))}${protectionBreakdown(Object.fromEntries(
+    )}</div><p class="small muted">${t("scoreHint")}</p>${practiceReview(g)}${review(g,s)}${(g.journey?.results.length || g.journey?.achievements?.length) ? medals([{...g.journey,awardLog:g.plan?.awardLog}],true) : ""}<div class="two-columns"><section class="panel">${line(t("totalIncome"), money(s.totalIncome))}${line(t("totalExpenses"), money(s.totalExpenses))}${line(t("totalRecordedFees"), money(s.totalRecordedFees ?? 0))}${protectionBreakdown(Object.fromEntries(
       protectionFields.map(key => [key, g.history.reduce((total, month) => total + (month[key] ?? 0), 0)]),
     ))}${line(t("priceIndex"), number(s.priceIndex))}${line(t("milestone"), s.milestone ? t("reached") : t("notReached"))}</section><section class="panel">${line(t("drawdown"), percent(s.drawdown))}${line(t("liquidations"), number(s.forcedLiquidations))}${line(t("unpaidMonths"), number(s.unpaidMonths))}<p class="small muted">${t("pendingSaleReport")}</p></section></div><section class="panel"><h2>${t("monthlyHistory")}</h2>${
     history.length

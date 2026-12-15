@@ -1,3 +1,4 @@
+import {milestones} from "../../public/chapters.js";
 import {random} from "./market.js";
 import {demand} from "./finance.js";
 import {essential} from "../../public/economy.js";
@@ -29,7 +30,19 @@ export function monthlyBudget(g,ledger){
 }
 
 export function offerDecision(g,month){
-  if(g.ageMonths>=g.endAgeMonths-1 || month%12!==6) return;
+  if(g.ageMonths>=g.endAgeMonths-1 || month%6!==0) return;
+  if(month%12===0){
+    if(milestones.some(c=>c.month===month)) return;
+    const offers=[
+      ["Annual phone plan","手机年付套餐","Pay RM 480 on the next bill to cut RM 50 from each of the next 12 bills, or keep paying monthly.","下期付 RM 480，接下来 12 期账单每期少付 RM 50，或维持月付。","phone"],
+      ["Weekend market","周末市集","Pay RM 300 next month for a stall. There is a 60% chance of RM 650 in sales, otherwise no sales. Or skip.","下月花 RM 300 租摊位，60% 概率卖出 RM 650，否则收入为零。也可以不参加。","stall"],
+      ["Appliance service","家电保养","Pay RM 180 for maintenance or risk a 25% chance of a RM 600 repair next month.","花 RM 180 保养，或承担下月 25% 概率发生的 RM 600 维修费。","service"],
+      ["Transport pass","交通通票","Pay RM 250 next month. A new route has a 50% chance of saving RM 100 on each of the next six bills. Or keep your cash.","下月买 RM 250 通票。新路线有一半概率可用，可用时接下来六期账单各省 RM 100。也可以不买。","pass"]
+    ];
+    const [en,zh,a,b,type]=offers[(month/12-1)%offers.length];
+    g.pendingEvent={id:"choice-"+month,type,title:{en,zh},body:{en:a,zh:b},choices:true};
+    return;
+  }
   const working=g.ageMonths<719;
   const property=g.properties.find(p=>!p.salePending && !p.self);
   const events=[
@@ -50,10 +63,15 @@ export function offerDecision(g,month){
 export function chooseEvent(g,choice){
   demand(["a","b"].includes(choice),"Choose a response");
   const first=choice==="a",p=g.plan,e=g.pendingEvent;
+  const salary=g.monthlySalary;
   const hit=random(g.scenarioSeed,g.marketMonth,"outcome")<.5;
   let due=0;
   const spread=(amount,left)=>{(p.instalments??=[]).push({amount,left});};
   switch(e.type){
+    case "phone": if(first){due=48000;spread(-5000,12);}break;
+    case "stall": if(first){due=30000;p.saleBonus=random(g.scenarioSeed,g.marketMonth,"stall")<.6?65000:0;}break;
+    case "service": due=first?18000:(random(g.scenarioSeed,g.marketMonth,"service")<.25?60000:0);break;
+    case "pass": if(first){due=25000;if(hit)spread(-10000,6);}break;
     case "course": if(first){due=300000;g.monthlySalary=Math.round(g.monthlySalary*1.03);}break;
     case "job": if(first)g.monthlySalary=Math.round(g.monthlySalary*.95);else p.missedSalary=true;break;
     case "family": if(first)due=120000;else spread(22000,6);break;
@@ -73,6 +91,9 @@ export function chooseEvent(g,choice){
   }
   p.due=due;
   p.decision={type:e.type,choice,amount:due};
+  p.lastChoice={month:g.elapsedMonths,type:e.type,choice,due,
+    passActive:e.type==="pass" && first && hit,
+    wageDelta:g.monthlySalary-salary,salary,bonus:p.saleBonus||0};
 }
 export function instalments(g){
   const items=g.plan.instalments??[];

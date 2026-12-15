@@ -71,9 +71,17 @@ Full Life (22–80) and Early Career (22–45) start without property. Wealth Bu
 
 完整人生和青年模式从22岁无房开局。中年模式有一套出租公寓和15年剩余房贷。退休模式有一套已还清房贷的出租公寓，无工资，退休金与现金分开。完整人生到45或60岁时不会额外赠送现金或房产。上述金额为模拟参数。
 
+## Practice and business decisions · 互动与经营
+
+- Each quarter has one optional exercise. Answers and feedback use the figures at submission. Reports list topics whose latest answer was incorrect. Practice changes neither wealth nor the financial score.
+- 主页每三个月提供一道可跳过的练习。报告中能复习错题。半年一次的生活决策会改变真实游戏账单，推进多个月遇到决策时会暂停，选择后继续。
+- After month 96, choose contracts, balanced operations or expansion in a tech startup. Compare the three estimates before settling. The retrospective holds last month's inputs and random shocks fixed and changes only the strategy. Estimates are illustrative game assumptions.
+- 科技企业的收入和成本共用物价基准，投入品相对价格单独变化，四分之一的成本随销量调整。合约牺牲上行空间以减轻需求波动，扩张放大涨跌。营业利润留在企业，亏损先冲减企业现金，差额进入个人账单。一次性广告费由个人支付，月度总账计入企业成本，单店逐月明细单列。旧版无 plan 的历史存档继续使用原有经营规则。
+- Reproduce the startup sensitivity check with `node --test tests/learning-business.test.js`. It isolates the business engine over 60 months for each Standard Full Life difficulty, without upgrades or ads. It does not measure player solvency, lifetime returns or real-world profit odds.
+
 ## Decisions and scores · 决策与评分
 
-- Budget and career. Basic monthly costs start at RM2,000, RM3,000 or RM2,500 by age and adjust annually with prices. An optional lean plan saves 10% for six months. Each 12 months of RM150 study adds 1.5% to future pay. Salary grows 2.5% on working birthdays and ends at 60. 年度选择会影响后续账单、收入或出租状况，退休后可开启自动提款。
+- Budget and career. Basic monthly costs start at RM2,000, RM3,000 or RM2,500 by age and adjust annually with prices. An optional lean plan saves 10% for six months. Each 12 months of RM150 study adds 1.5% to future pay. Salary grows 2.5% on working birthdays and ends at 60. 每半年有一次生活决策，阶段结算月和最后一个月除外。选择会影响后续账单、收入或出租状况，退休后可开启自动提款。
 - Housing. Studio, apartment, condominium and shoplot prices follow the property market. New mortgages require 20% down at 4.5% over 240 months and a three-month cash buffer. A single home can lower basic costs by 30% in exchange for rent. 自住期间仍需支付维护费与房贷，不能同时收租。房产和企业出售在下月结算，分别收取2%和3%手续费。
 - Markets. Stocks, gold, crypto and commodities use simulated monthly prices. Purchases and voluntary sales charge 0.25% of trade value, minimum RM1. Trading medals use realized profit net of fees. 交易盈利奖章按已实现净利润计算，借款、工资、资产浮盈和本金转账不计入交易盈利。
 - Progress. The 24 collectible medals have five tiers. The report separates stage points from the overall score. 最终评分权重为财富30%、风险20%、现金流20%、负债15%、规划15%。只有完成标准模式且未破产的当期版本成绩进入默认排行榜。

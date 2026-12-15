@@ -57,6 +57,11 @@ try {
   await checkLayout("life-light-zh");
   await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
   await page.locator("[data-language]").click();
+  await page.locator('[data-action="answer-practice"]').first().click();
+  await page.locator(".practice-result").waitFor();
+  await page.reload();
+  await page.locator(".practice-result").waitFor();
+  assert.equal(await page.locator('[data-action="answer-practice"]').count(),0);
   await page.locator('[data-budget="lean"]').click();
   await page.locator('[data-budget="lean"][aria-pressed="true"]').waitFor();
   await page.locator('[data-budget="regular"]').click();
@@ -97,6 +102,13 @@ try {
           : { type: "advance", months: 1 },
       );
   }
+  await advanceTo(11);
+  await page.reload();
+  await page.locator('[data-action="advance"][data-months="3"]').click();
+  await page.locator('[data-choice="a"]').click();
+  await page.locator(".choice-recap").waitFor();
+  data = await (await page.request.get(api)).json();
+  assert.equal(data.game.elapsedMonths,14);
   await advanceTo(35);
   await page.reload();
   await page
@@ -160,6 +172,17 @@ try {
   await nav("report");
   await page.locator(".score-hero").waitFor();
   await checkLayout("report");
+  await nav("business");
+  await page.locator('[data-business-type="tech-startup"]').click();
+  await page.locator('[data-confirm="yes"]').click();
+  await page.locator('[data-strategy="contracts"]').click();
+  await page.locator('.strategy-option.chosen').filter({hasText:"Contracts"}).waitFor();
+  await page.locator('[data-action="advance"][data-months="1"]').click();
+  await page.locator(".tech-desk summary").click();
+  assert.match(await page.locator(".tech-desk details").innerText(),/actual/);
+  await checkLayout("venture");
+  await page.locator("[data-language]").click();
+  await checkLayout("venture-zh");
   assert.deepEqual(errors, []);
   console.log(
     "PASS: stages 36 and 96, carry-over, all trading desks, late save and persistent medals",

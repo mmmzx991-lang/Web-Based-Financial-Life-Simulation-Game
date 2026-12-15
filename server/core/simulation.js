@@ -1,3 +1,5 @@
+import {sample,exercise} from "../../public/practice.js";
+import {techPlans} from "../../public/tech-model.js";
 import { housingQuote } from "../../public/economy.js";
 import { awardChecks, noteTrade } from "./awards.js";
 import { chooseEvent } from "./decisions.js";
@@ -308,6 +310,19 @@ function applyAction(state, action = {}) {
       demand(game.plan && game.ageMonths>=720,"Not retired");
       game.plan.autoDraw=!game.plan.autoDraw;
       return game;
+    case "answer-practice": {
+      demand(game.plan && game.status==="active","Practice unavailable");
+      const s=sample(game),p=game.plan;
+      demand(action.quarter===String(s.quarter) && p.practice?.last?.sample.quarter!==s.quarter,"Practice closed");
+      demand(["0","1","2"].includes(action.answer),"Invalid answer");
+      const item=exercise(s),correct=Number(action.answer)===item.correct;
+      const record=p.practice??={attempts:0,correct:0,topics:{}};
+      record.attempts++;
+      if(correct) record.correct++;
+      record.topics[item.topic]={sample:s,answer:Number(action.answer),correct};
+      record.last=record.topics[item.topic];
+      return game;
+    }
     case "set-budget":
       demand(game.plan && ["lean","regular","study"].includes(action.budget) && game.status==="active","Invalid budget");
       demand(action.budget!=="study" || game.ageMonths<720,"Already retired");
@@ -571,6 +586,13 @@ function applyAction(state, action = {}) {
       });
       return game;
     }
+    case "business-strategy": {
+      const b=find(game.businesses,action.businessId,"business");
+      demand(game.plan && game.status==="active" && !b.salePending && b.type==="tech-startup","Strategy unavailable");
+      demand(own(techPlans,action.strategy),"Unknown strategy");
+      b.strategy=action.strategy;
+      return game;
+    }
     case "business-dividend": {
       const b = find(game.businesses, action.businessId, "business"),
         amount = money(action.amount);
@@ -589,8 +611,13 @@ function applyAction(state, action = {}) {
         "Advertising already active",
       );
       const cost = BUSINESS_TYPES[b.type].advertisingCost;
+      demand(!game.plan || game.status==="active","Resolve the current month first");
       cashCost(game, cost);
-      recordExpense(game, cost);
+      if(game.plan){
+        // Paid by the owner now, counted as a business expense once at close.
+        game.actionLedger.businessCosts+=cost;
+        b.adPaid=cost;
+      } else recordExpense(game, cost);
       b.advertisingUntil = game.marketMonth + 3;
       return game;
     }

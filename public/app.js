@@ -270,7 +270,7 @@ async function act(action) {
     celebrate(state.session.unlocked);
     if(state.session.game.journey?.notice) openDialog(resultCard(state.session.game),"chapter");
     const months = state.session.game.elapsedMonths - beforeMonth;
-    if (!state.session.game.journey?.notice) {
+    if (!state.session.game.journey?.notice && action.type!=="answer-practice") {
       toast(months > 0 ? `${t("settledMonths")}: ${months}` : t("saved"));
     }
     if (["completed", "bankrupt"].includes(state.session.game.status))
@@ -411,7 +411,8 @@ function quote(a) {
     const p={...type,...housingQuote(g,type,a.financing)};
     return `${text(p.name)} · ${t("value")}: ${money(p.value)}. ${t("cash")}: ${money(p.deposit)}. ${a.financing ? `${t("annualRate")} ${p.annualRate * 100}% · ${p.term} ${t("months")}. ${p.buffer?label("Keep after purchase: ","购房后须保留：")+money(p.buffer)+". ":""}` : ""}${t("propertySaleHint")}`;
   }
-  if (["sell-property", "sell-business"].includes(a.type))
+  if (a.type==="sell-business")return label("The company will be sold next month before trading, with a 3% sale fee.","企业将在下月经营前售出，扣除 3% 出售手续费。");
+  if (a.type==="sell-property")
     return t("propertySaleHint");
   if (a.type === "extend-bill")
     return `${t("extendBill")} · ${money(settings.extensionFee ?? 5000)}. ${t("billHint")}`;
@@ -437,6 +438,9 @@ async function perform(action) {
   const message = quote(action);
   if (message && !(await confirmDecision(message))) return;
   await work(() => act(action));
+  if (state.session?.game?.pendingEvent) {
+    root.querySelector(".pause-banner")?.scrollIntoView({block:"start"});
+  }
 }
 document.addEventListener("click", async (e) => {
   const el = e.target.closest("button,[data-view]");

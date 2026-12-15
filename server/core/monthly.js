@@ -1,3 +1,4 @@
+import {techPlans,techQuote} from "../../public/tech-model.js";
 import {trackMonth} from "./progress.js";
 import {monthlyBudget,offerDecision,instalments} from "./decisions.js";
 import {awardChecks} from "./awards.js";
@@ -165,7 +166,7 @@ function rentalIncome(game, ledger, target) {
   }
 }
 
-function modernBusinessResults(game, b, config, target) {
+export function modernBusinessResults(game, b, config, target) {
   const level = b.activeLevel || 1;
   const state = (b.operatingState ??= {
     revenueShock: 0,
@@ -182,6 +183,19 @@ function modernBusinessResults(game, b, config, target) {
     0.014 * normalAt(`${b.type}:demand`);
   state.costShock = 0.82 * state.costShock + 0.01 * normalAt(`${b.id}:cost`);
   state.costIndex *= 1 + game.macro.inputCostGrowth;
+  if (game.plan && b.type === "tech-startup") {
+    const advertising=b.advertisingUntil>=target;
+    const strategy=b.strategy??"balanced";
+    const alternatives=Object.fromEntries(Object.keys(techPlans).map(key=>
+      [key,techQuote(game,b,config,key,advertising)]));
+    const result=alternatives[strategy];
+    b.lastComparison={
+      month:target,strategy,
+      profits:Object.fromEntries(Object.entries(alternatives).map(([key,v])=>[key,v.profit])),
+    };
+    state.advertisingSaturation=state.advertisingSaturation*0.87+(advertising?0.1:0);
+    return result;
+  }
   const sensitivity = {
     "coffee-shop": { demand: 0.8, credit: 0.04, input: 0.9 },
     "online-store": { demand: 1.15, credit: 0.05, input: 0.75 },
@@ -250,6 +264,11 @@ function businessIncome(game, ledger, target) {
     b.cash += revenue - costs;
     // An operating deficit becomes an owner bill rather than invisible negative business cash.
     const ownerCost = Math.max(0, -b.cash);
+    if(game.plan) {
+      b.lastOwnerCost=ownerCost;
+      b.recent=[...(b.recent||[]).slice(-2),{month:target,profit:b.lastProfit,ownerCost,adCost:b.adPaid||0}];
+      delete b.adPaid;
+    }
     b.cash = Math.max(0, b.cash);
     ledger.businessRevenue += revenue;
     ledger.businessCosts += costs;

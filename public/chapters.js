@@ -60,7 +60,7 @@ export function unlockMonth(action, category, leverage = 1) {
     return category === "stock" && leverage === 1
       ? depositStageEnd
       : stockStageEnd;
-  if (["buy-property", "start-business"].includes(action)) return stockStageEnd;
+  if (["buy-property", "start-business", "business-strategy"].includes(action)) return stockStageEnd;
   if (["savings-deposit", "retirement-deposit"].includes(action))
     return depositStageEnd;
   return 0;
